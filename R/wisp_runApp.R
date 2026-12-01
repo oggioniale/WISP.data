@@ -50,18 +50,22 @@
 #' `character`). Start date of the export.
 #' @param date_to A `Date` (or a `character`/value coercible to
 #' `character`). End date of the export.
-#' @param do_sr A `logical`. Whether Sunglint Removal was applied.
+#' @param do_sr A `logical`. Whether Sky-glint Removal was applied.
 #' @param do_qc A `logical`. Whether Quality Control was applied.
-#' @return A single `character` string with the CSV filename, e.g.
-#' `"wisp_reflectance_WISPstation012_2024-09-01_2024-09-01_qc.csv"`.
+#' @return A single `character` string with the CSV filename. The dates are
+#' written as `YYYYMMDD`, like the CSV files written by the other functions
+#' (only one date if `date_from` and `date_to` are the same day), e.g.
+#' `"wisp_reflectance_WISPstation012_20240901_qc.csv"` or
+#' `"wisp_reflectance_WISPstation012_20240901_20240930_qc.csv"`.
 #' @noRd
 .wisp_build_download_filename <- function(station, date_from, date_to, do_sr, do_qc) {
   suffix <- if (isTRUE(do_sr)) "sr" else if (isTRUE(do_qc)) "qc" else "raw"
+  dates <- format(as.Date(c(date_from, date_to)), "%Y%m%d")
+  date_label <- if (identical(dates[1], dates[2])) dates[1] else paste(dates, collapse = "_")
   paste0(
     "wisp_reflectance_",
     paste(station, collapse = "_"), "_",
-    date_from, "_",
-    date_to, "_",
+    date_label, "_",
     suffix,
     ".csv"
   )
@@ -212,7 +216,7 @@ wisp_runApp <- function(
           checkboxInput("do_qc", "Apply Quality Control (QC)", TRUE),
           actionButton("qc_options_btn", "QC options"),
           
-          checkboxInput("do_sr", "Apply Sunglint Removal (SR, requires QC)", TRUE),
+          checkboxInput("do_sr", "Apply Sky-glint Removal (SR, requires QC)", TRUE),
           actionButton("sr_options_btn", "SR options"),
           
           hr(),
