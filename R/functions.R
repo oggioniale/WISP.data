@@ -1201,7 +1201,7 @@ wisp_sr_reflectance_data <- function(
     "Gons.CHL", "Gons740.CHL",                
     "NDCI", "Mishra.CHL",                     
     "hue_angle", "dominant_wavelength",
-    "OWT_class", "OWT_score", "OWT_z_dist"
+    "OWT_class", "OWT_description", "OWT_score", "OWT_z_dist"
   )
   corrected_data <- corrected_data |>
     dplyr::select(-dplyr::any_of(indices_to_remove))
@@ -2832,6 +2832,7 @@ wisp_plot_comparison <- function(
     legend_scatt = TRUE, legend_ratio = TRUE, legend_novoa_SPM = TRUE,
     legend_novoa_TUR = TRUE, legend_jiang_TSS = TRUE, legend_gons_CHL = TRUE,
     legend_gons740_CHL = TRUE, legend_NDCI = TRUE, legend_mishra_CHL = TRUE,
+    legend_hue_angle = TRUE, legend_dom_wavelength = TRUE,
     legend_OWT_class = TRUE, legend_OWT_score = TRUE, legend_OWT_z_dist = TRUE
   )
   

@@ -57,12 +57,25 @@
 * `wisp_runApp()`: SR can be selected only together with QC (SR without QC
   silently returned no data) and the end hour must be later than the start
   hour.
+* `wisp_sr_reflectance_data()` with `calc_OWT = FALSE` also removes the
+  `OWT_description` column computed during QC (it was kept, while the other
+  OWT columns were removed).
+* `wisp_plot_comparison()` shows the hue angle and the dominant wavelength in
+  the tooltips of the QC and SR panels by default, like the other parameters.
 
 ## Changes
 
 * All the CSV files are named with dates in the format `YYYYMMDD`:
   `wisp_get_reflectance_data()` now writes `reflectance_data_20240801.csv`
-  instead of `reflectance_data_2024-08-01.csv`.
+  instead of `reflectance_data_2024-08-01.csv`. The CSV downloaded from
+  `wisp_runApp()` follows the same rule, e.g.
+  `wisp_reflectance_WISPstation012_20240901_20240930_sr.csv`.
+* `wisp_runApp()` calls SR "Sky-glint Removal", as in the documentation
+  (it was "Sunglint Removal").
+* The pkgdown site is built only by GitHub Actions (branch `gh-pages`): the
+  `docs/` folder, `_pkgdown.yaml` (duplicate of `_pkgdown.yml`) and
+  `inst/pkgdown.yml` were removed from the repository, and the analytics
+  script of another package was removed from `_pkgdown.yml`.
 * `time_from` and `time_to` must be in the format `"YYYY-MM-DDTHH:MM"`;
   `station`, `userid` and `pwd` are checked before the API request.
 

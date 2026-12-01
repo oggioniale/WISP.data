@@ -23,7 +23,7 @@ test_that(".wisp_build_download_filename joins several stations", {
     do_sr     = FALSE,
     do_qc     = TRUE
   )
-  expect_equal(fname, "wisp_reflectance_WISPstation012_WISPstation013_2024-09-01_2024-09-30_qc.csv")
+  expect_equal(fname, "wisp_reflectance_WISPstation012_WISPstation013_20240901_20240930_qc.csv")
 })
 
 test_that(".wisp_valid_hour_range requires the end hour to be later than the start hour", {
@@ -51,7 +51,7 @@ test_that(".wisp_build_download_filename uses 'sr' suffix when SR is applied", {
     do_sr     = TRUE,
     do_qc     = TRUE
   )
-  expect_equal(fname, "wisp_reflectance_WISPstation012_2024-09-01_2024-09-01_sr.csv")
+  expect_equal(fname, "wisp_reflectance_WISPstation012_20240901_sr.csv")
 })
 
 test_that(".wisp_build_download_filename uses 'qc' suffix when only QC is applied", {
@@ -62,7 +62,7 @@ test_that(".wisp_build_download_filename uses 'qc' suffix when only QC is applie
     do_sr     = FALSE,
     do_qc     = TRUE
   )
-  expect_equal(fname, "wisp_reflectance_WISPstation012_2024-09-01_2024-09-02_qc.csv")
+  expect_equal(fname, "wisp_reflectance_WISPstation012_20240901_20240902_qc.csv")
 })
 
 test_that(".wisp_build_download_filename uses 'raw' suffix when neither QC nor SR is applied", {
@@ -73,7 +73,7 @@ test_that(".wisp_build_download_filename uses 'raw' suffix when neither QC nor S
     do_sr     = FALSE,
     do_qc     = FALSE
   )
-  expect_equal(fname, "wisp_reflectance_WISPstation013_2024-09-01_2024-09-01_raw.csv")
+  expect_equal(fname, "wisp_reflectance_WISPstation013_20240901_raw.csv")
 })
 
 test_that(".wisp_build_comparison_args includes only selected AND available datasets", {

@@ -79,3 +79,19 @@ test_that("wisp_sr_reflectance_data uses the 750-780 nm median for delta", {
   expect_equal(res$SR, "corrected")
   expect_equal(as.numeric(res$delta), 0.00115)
 })
+
+test_that("wisp_sr_reflectance_data with calc_OWT = FALSE drops all the OWT columns of QC", {
+  skip_on_cran()
+
+  path_qc <- testthat::test_path("reflectance_data_qc_20240914.csv")
+  skip_if_not(file.exists(path_qc), message = "Test CSV file not found in the directory")
+
+  df_input <- read.csv(path_qc, check.names = FALSE) |>
+    dplyr::mutate(dplyr::across(dplyr::starts_with("nm_"), ~units::set_units(.x, "1/sr")))
+  expect_true("OWT_description" %in% names(df_input))
+
+  res <- suppressMessages(wisp_sr_reflectance_data(df_input, calc_OWT = FALSE))
+
+  # the OWT description of QC would no longer match the corrected spectra
+  expect_false(any(c("OWT_class", "OWT_description", "OWT_score", "OWT_z_dist") %in% names(res)))
+})

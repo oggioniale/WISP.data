@@ -68,3 +68,18 @@ test_that("wisp_plot_comparison: structural check for multi-panel plotly output"
   
   expect_match(fig_empty_qc$x$layout$title$text, "WISPstation", fixed = TRUE)
 })
+
+test_that("wisp_plot_comparison shows hue angle and dominant wavelength by default", {
+  skip_on_cran()
+
+  path_qc <- testthat::test_path("reflectance_data_qc_20240914.csv")
+  skip_if_not(file.exists(path_qc), message = "Test CSV file not found in the directory")
+
+  df_qc <- read.csv(path_qc, check.names = FALSE) |>
+    dplyr::mutate(dplyr::across(dplyr::starts_with("nm_"), ~units::set_units(.x, "1/sr")))
+
+  fig <- suppressMessages(wisp_plot_comparison(qc_data = df_qc))
+  tooltips <- unlist(lapply(fig$x$data, function(tr) tr$text))
+  expect_true(any(grepl("Hue_Angle", tooltips, fixed = TRUE)))
+  expect_true(any(grepl("Dom_Wave", tooltips, fixed = TRUE)))
+})
