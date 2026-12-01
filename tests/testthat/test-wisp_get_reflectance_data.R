@@ -266,3 +266,23 @@ test_that(".wisp_valid_rows identifies the measurements with a spectrum", {
   expect_equal(.wisp_valid_rows(df), c(TRUE, FALSE, FALSE, FALSE))
   expect_equal(.wisp_valid_rows(df[0, ]), logical(0))
 })
+
+test_that("time_from, time_to, station, userid and pwd are required (no default)", {
+  for (f in list(wisp_get_reflectance_data, wisp_get_reflectance_multi_data)) {
+    required <- c("time_from", "time_to", "station", "userid", "pwd")
+    defaults <- formals(f)[required]
+    expect_true(all(vapply(defaults, function(d) identical(d, quote(expr = )), logical(1))))
+  }
+  # the error is raised before any request to the API
+  expect_error(wisp_get_reflectance_data(time_to = "2024-08-01T14:00"), "time_from")
+})
+
+test_that("wisp_example_data has the structure of wisp_get_reflectance_data()", {
+  expect_s3_class(wisp_example_data, "tbl_df")
+  expect_equal(nrow(wisp_example_data), 23)
+  expect_s3_class(wisp_example_data$measurement.date, "POSIXct")
+  expect_s3_class(wisp_example_data$nm_550, "units")
+  expect_equal(grep("^nm_", names(wisp_example_data), value = TRUE), paste0("nm_", 350:900))
+  qc <- suppressMessages(wisp_qc_reflectance_data(wisp_example_data))
+  expect_gt(nrow(qc), 0)
+})

@@ -50,21 +50,24 @@ how filtering and correction algorithms modify spectral signatures, remove
 artifacts, and improve data quality.
 }
 \examples{
-if (interactive()) {
-  custom_raw <- list(legend_TSM = FALSE, legend_Chla = FALSE)
-  custom_qc  <- list(legend_TSM = TRUE, legend_Chla = TRUE, legend_Kd = FALSE)
-  custom_sr  <- list(legend_TSM = TRUE, legend_mishra_CHL = FALSE)
+# Example data: native, after QC and after SR
+reflect_data    <- wisp_example_data
+reflect_data_qc <- wisp_qc_reflectance_data(reflect_data)
+reflect_data_sr <- wisp_sr_reflectance_data(reflect_data_qc)
 
-  fig_comparison <- wisp_plot_comparison(
-    raw_data = reflect_data,
-    qc_data  = reflect_data_qc,
-    sr_data  = reflect_data_sr,
-    raw_args = custom_raw,
-    qc_args  = custom_qc,
-    sr_args  = custom_sr
-  )
-  print(fig_comparison)
-}
+custom_raw <- list(legend_TSM = FALSE, legend_Chla = FALSE)
+custom_qc  <- list(legend_TSM = TRUE, legend_Chla = TRUE, legend_Kd = FALSE)
+custom_sr  <- list(legend_TSM = TRUE, legend_mishra_CHL = FALSE)
+
+fig_comparison <- wisp_plot_comparison(
+  raw_data = reflect_data,
+  qc_data  = reflect_data_qc,
+  sr_data  = reflect_data_sr,
+  raw_args = custom_raw,
+  qc_args  = custom_qc,
+  sr_args  = custom_sr
+)
+if (interactive()) print(fig_comparison)
 
 }
 \author{

@@ -71,25 +71,31 @@ data (daily mean or median) and allows comparison of multiple parameters in
 the same plot if they share the same unit of measurement.
 }
 \examples{
-if (interactive()) {
-  # Standard plot with facets for each parameter
-  fig_trend <- wisp_trend_plot(
-    data       = reflect_data_sr,
-    params     = c("TSM", "Chla"),
-    aggregate  = "none",
-    merge_plot = FALSE
-  )
-  print(fig_trend)
- 
-  # Merged plot for parameters with common units 
-  fig_merged <- wisp_trend_plot(
-    data       = reflect_data_sr,
-    params     = c("TSM", "Novoa_SPM"),
-    aggregate  = "daily_mean",
-    merge_plot = TRUE
-  )
-  print(fig_merged)
-}
+# Example data (one day) after QC and SR
+reflect_data_sr <- wisp_sr_reflectance_data(
+  wisp_qc_reflectance_data(wisp_example_data)
+)
+
+# Standard plot with facets for each parameter
+fig_trend <- wisp_trend_plot(
+  data       = reflect_data_sr,
+  params     = c("TSM", "Chla"),
+  aggregate  = "none",
+  merge_plot = FALSE
+)
+if (interactive()) print(fig_trend)
+
+# Merged plot for parameters with common units
+fig_merged <- wisp_trend_plot(
+  data       = reflect_data_sr,
+  params     = c("TSM", "Novoa_SPM"),
+  aggregate  = "none",
+  merge_plot = TRUE
+)
+if (interactive()) print(fig_merged)
+
+# With the data of more days (e.g. from wisp_get_reflectance_multi_data())
+# use aggregate = "daily_mean" or "daily_median"
 
 }
 \author{

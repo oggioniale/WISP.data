@@ -6,11 +6,11 @@
 \usage{
 wisp_get_reflectance_data(
   version = "1.0",
-  time_from = NULL,
-  time_to = NULL,
-  station = NULL,
-  userid = NULL,
-  pwd = NULL,
+  time_from,
+  time_to,
+  station,
+  userid,
+  pwd,
   save_csv = FALSE,
   out_dir = NULL
 )
@@ -62,44 +62,54 @@ parameters natively computed by the WISPstation, including: TSM
 }
 \examples{
 \dontrun{
-# NA data
+# These examples use the public demo account of WISPcloud (userid "demo",
+# password "demo"), which gives access to the data of WISPstation001 on
+# 11 July 2018. With your own account, replace "demo" with your
+# credentials (or store them in the .Renviron file and read them with
+# Sys.getenv()). To try the other functions without an internet
+# connection, use the example dataset `wisp_example_data`.
+userid <- "demo"
+pwd    <- "demo"
+
+# with data (20 spectral signatures)
 reflect_data <- wisp_get_reflectance_data(
-  time_from = "2024-09-01T09:00",
-  time_to = "2024-09-01T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
+  time_from = "2018-07-11T09:00",
+  time_to   = "2018-07-11T14:00",
+  station   = "WISPstation001",
+  userid    = userid,
+  pwd       = pwd,
+  save_csv  = FALSE
 )
 
-# with data
+# no data for the station selected: the message suggests the stations
+# with data on the same date (here WISPstation001)
+reflect_data <- wisp_get_reflectance_data(
+  time_from = "2018-07-11T09:00",
+  time_to   = "2018-07-11T14:00",
+  station   = "WISPstation003",
+  userid    = userid,
+  pwd       = pwd,
+  save_csv  = FALSE
+)
+
+# no data on this date (NULL is returned)
 reflect_data <- wisp_get_reflectance_data(
   time_from = "2024-08-01T09:00",
-  time_to = "2024-08-01T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
+  time_to   = "2024-08-01T14:00",
+  station   = "WISPstation012",
+  userid    = userid,
+  pwd       = pwd,
+  save_csv  = FALSE
 )
 
-# no data for the station selected
+# The two dates are not consistent: use wisp_get_reflectance_multi_data()
 reflect_data <- wisp_get_reflectance_data(
-  time_from = "2019-06-20T09:00",
-  time_to = "2019-06-20T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
-)
-
-# The two dates are not consistent
-reflect_data <- wisp_get_reflectance_data(
-  time_from = "2019-06-20T09:00",
-  time_to = "2020-06-20T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
+  time_from = "2018-07-11T09:00",
+  time_to   = "2018-07-12T14:00",
+  station   = "WISPstation001",
+  userid    = userid,
+  pwd       = pwd,
+  save_csv  = FALSE
 )
 }
 

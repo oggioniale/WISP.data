@@ -6,11 +6,11 @@
 \usage{
 wisp_get_reflectance_multi_data(
   version = "1.0",
-  time_from = NULL,
-  time_to = NULL,
-  station = NULL,
-  userid = NULL,
-  pwd = NULL,
+  time_from,
+  time_to,
+  station,
+  userid,
+  pwd,
   save_csv = FALSE,
   out_dir = NULL
 )
@@ -59,33 +59,36 @@ all retrieved data into a single, coherent tibble.
 }
 \examples{
 \dontrun{
-reflect_data <- wisp_get_reflectance_multi_data(
-  time_from = "2024-04-08T09:00",
-  time_to = "2024-04-10T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
-)
+# These examples use the public demo account of WISPcloud (userid "demo",
+# password "demo"), which gives access to the data of WISPstation001 in
+# July 2018. With your own account, replace "demo" with your credentials
+# (or store them in the .Renviron file and read them with Sys.getenv()).
+# To try the other functions without an internet connection, use the
+# example dataset `wisp_example_data`.
+userid <- "demo"
+pwd    <- "demo"
 
-# two stations (e.g. a WISPstation that changed its ID) in one request
+# three days, from 09:00 to 14:00 UTC each day: the days without data are
+# skipped (a message reports them)
 reflect_data <- wisp_get_reflectance_multi_data(
-  time_from = "2024-04-08T09:00",
-  time_to   = "2024-10-10T14:00",
-  station   = c("WISPstation012", "WISPstation013"),
+  time_from = "2018-07-10T09:00",
+  time_to   = "2018-07-12T14:00",
+  station   = "WISPstation001",
   userid    = userid,
   pwd       = pwd,
   save_csv  = FALSE
 )
 
-# NA data on 2024-09-01
+# two stations (e.g. a WISPstation that changed its ID) in one request:
+# the data are combined and `instrument.name` identifies the station
+# (this example needs an account with access to these stations)
 reflect_data <- wisp_get_reflectance_multi_data(
-  time_from = "2024-08-31T09:00",
-  time_to = "2024-09-02T14:00",
-  station = "WISPstation012",
-  userid = userid,
-  pwd = pwd,
-  save_csv = FALSE
+  time_from = "2024-04-08T09:00",
+  time_to   = "2024-10-10T14:00",
+  station   = c("WISPstation012", "WISPstation013"),
+  userid    = "your_userid",
+  pwd       = "your_password",
+  save_csv  = FALSE
 )
 }
 

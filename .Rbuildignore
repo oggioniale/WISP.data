@@ -14,3 +14,4 @@
 ^LICENSE$
 ^\.positai$
 ^\.claude$
+^data-raw$
