@@ -27,38 +27,38 @@ wisp_plot_comparison(
 - raw_data:
 
   A `tibble`. The original data obtained by
-  [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md).
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md).
   Default is `NULL`. At least one of `raw_data`, `qc_data`, or `sr_data`
   must be provided.
 
 - qc_data:
 
   A `tibble`. The data after
-  [`wisp_qc_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_qc_reflectance_data.md)
+  [`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md)
   operations. Default is `NULL`.
 
 - sr_data:
 
   A `tibble`. The data after
-  [`wisp_sr_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_sr_reflectance_data.md)
+  [`wisp_sr_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_sr_reflectance_data.md)
   operations. Default is `NULL`.
 
 - raw_args:
 
   A `list` of arguments to be passed to
-  [`wisp_plot_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_plot_reflectance_data.md)
+  [`wisp_plot_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_reflectance_data.md)
   for the raw data plot (legend). Default is `NULL`.
 
 - qc_args:
 
   A `list` of arguments to be passed to
-  [`wisp_plot_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_plot_reflectance_data.md)
+  [`wisp_plot_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_reflectance_data.md)
   for the QC data plot (legend). Default is `NULL`.
 
 - sr_args:
 
   A `list` of arguments to be passed to
-  [`wisp_plot_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_plot_reflectance_data.md)
+  [`wisp_plot_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_reflectance_data.md)
   for the SR data plot (legend). Default is `NULL`.
 
 ## Value

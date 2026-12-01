@@ -4,9 +4,9 @@
 visualizing data from one or more WISP stations (several stations can be
 selected at once, e.g. when a WISPstation changed its ID over time). The
 spectral signatures are shown in the "Spectral signatures" tab
-([`wisp_plot_comparison()`](https://github.com/oggioniale/WISP.data/reference/wisp_plot_comparison.md))
+([`wisp_plot_comparison()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_comparison.md))
 and the temporal trend of the parameters in the "Time trend" tab
-([`wisp_trend_plot()`](https://github.com/oggioniale/WISP.data/reference/wisp_trend_plot.md)).
+([`wisp_trend_plot()`](https://oggioniale.github.io/WISP.data/reference/wisp_trend_plot.md)).
 
 The app can also be opened directly from RStudio: open the file
 `R/wisp_runApp.R` of the package source and click "Source" (or run all

@@ -154,11 +154,11 @@ reflect_data_qc <- WISP.data::wisp_qc_reflectance_data(
 ## Skyglint Removal (SR) of the reflectance data
 
 In this function if the `save_csv` parameter is set to `TRUE`, the
-function will save the reflectance data with the sunglint removed as a
+function will save the reflectance data with the sky-glint removed as a
 .csv file (`reflectance_data_sr_YYYYMMDD_YYYYMMDD.csv`) in the `out_dir`
 folder (default: [`tempdir()`](https://rdrr.io/r/base/tempfile.html)).
 SR requires the output of
-[`wisp_qc_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_qc_reflectance_data.md).
+[`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md).
 
 User-configurable Parameters:
 

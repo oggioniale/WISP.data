@@ -1,7 +1,7 @@
 # Get data of reflectance (level2) from WISPstation for multiple dates
 
 **\[stable\]** This function acts as an iterative wrapper around
-[`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md).
+[`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md).
 It is specifically designed to download extended time series that exceed
 the limits of a single API request. The function automatically splits
 the user-defined time interval into daily blocks, performs sequential

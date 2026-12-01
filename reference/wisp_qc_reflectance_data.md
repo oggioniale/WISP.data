@@ -37,7 +37,7 @@ wisp_qc_reflectance_data(
 - data:
 
   A `tibble`. From
-  [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md)
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
   function.
 
 - maxPeak:

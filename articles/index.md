@@ -3,4 +3,4 @@
 ### All vignettes
 
 - [Example of WISP.data
-  functions](https://github.com/oggioniale/WISP.data/articles/exampleOfFunctions.md):
+  functions](https://oggioniale.github.io/WISP.data/articles/exampleOfFunctions.md):

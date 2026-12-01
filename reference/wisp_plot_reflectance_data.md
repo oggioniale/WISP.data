@@ -41,7 +41,7 @@ wisp_plot_reflectance_data(
 - data:
 
   A `tibble` obtained by any of the functions provided by this package:
-  [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md),
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md),
   or after QC and SR removal operations.
 
 - legend_TSM:

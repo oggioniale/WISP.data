@@ -33,7 +33,7 @@ wisp_sr_reflectance_data(
 - qc_data:
 
   A `tibble` from
-  [`wisp_qc_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_qc_reflectance_data.md)
+  [`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md)
   function.
 
 - calc_scatt:
