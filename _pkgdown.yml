@@ -19,6 +19,9 @@ reference:
     - wisp_plot_comparison
     - wisp_trend_plot
     - wisp_runApp
+  - title: Data
+    contents:
+    - wisp_example_data
 navbar:
   structure:
     left: [reference,articles]

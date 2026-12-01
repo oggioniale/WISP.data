@@ -2,6 +2,14 @@
 
 ## New features
 
+* New example dataset `wisp_example_data`: the 23 spectral signatures of
+  WISPstation012 (Lake Trasimeno) of 14 September 2024, with the same
+  structure as the output of `wisp_get_reflectance_data()`. The examples of
+  `wisp_qc_reflectance_data()`, `wisp_sr_reflectance_data()`,
+  `wisp_plot_reflectance_data()`, `wisp_plot_comparison()` and
+  `wisp_trend_plot()` use it, so they run without credentials or an internet
+  connection and no longer stop with `object 'reflect_data' not found`
+  (#2).
 * `wisp_get_reflectance_data()` and `wisp_get_reflectance_multi_data()`
   accept several stations at once, e.g.
   `station = c("WISPstation012", "WISPstation013")` when a WISPstation changed
@@ -60,6 +68,15 @@
 
 ## Changes
 
+* `time_from`, `time_to`, `station`, `userid` and `pwd` of
+  `wisp_get_reflectance_data()` and `wisp_get_reflectance_multi_data()` no
+  longer have a `NULL` default: they are required, and R reports a missing
+  argument where the function is called (#3).
+* The examples of `wisp_get_reflectance_data()` and
+  `wisp_get_reflectance_multi_data()` use the public demo account of
+  WISPcloud (`userid = "demo"`, `pwd = "demo"`, data of WISPstation001 in
+  July 2018), and the vignette explains how to try the package with the demo
+  account or with `wisp_example_data` (#3).
 * All the CSV files are named with dates in the format `YYYYMMDD`:
   `wisp_get_reflectance_data()` now writes `reflectance_data_20240801.csv`
   instead of `reflectance_data_2024-08-01.csv`.

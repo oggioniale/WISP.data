@@ -99,8 +99,11 @@ instantly visualize the corresponding acquisition date and time, together with
 all associated bio-optical parameters computed for that specific measurement.
 }
 \examples{
-if (interactive()) {
-  wisp_plot_reflectance_data(
+# Example data after Quality Control (QC) and Sky-glint Removal (SR)
+reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+reflect_data_sr <- wisp_sr_reflectance_data(reflect_data_qc)
+
+fig <- wisp_plot_reflectance_data(
     data = reflect_data_sr,
     legend_TSM = TRUE,
     legend_Chla = TRUE,
@@ -120,8 +123,8 @@ if (interactive()) {
     legend_OWT_class = FALSE,
     legend_OWT_score = FALSE,
     legend_OWT_z_dist = FALSE
-  )
-}
+)
+if (interactive()) print(fig)
 
 }
 \author{

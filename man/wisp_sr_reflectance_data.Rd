@@ -91,25 +91,24 @@ reflectance, ensuring more accurate and physically consistent estimates
 of water constituents.
 }
 \examples{
-\donttest{
-# Requires a valid dataset output from wisp_qc_reflectance_data()
-if (exists("reflect_data_qc")) {
-  reflect_data_sr <- wisp_sr_reflectance_data(
-    qc_data = reflect_data_qc,
-    calc_scatt = TRUE,
-    calc_SPM = TRUE,
-    calc_TUR = TRUE,
-    calc_TSS = TRUE,
-    calc_gons = TRUE,
-    calc_gons740 = TRUE,
-    calc_NDCI = TRUE,
-    calc_mishra = FALSE,
-    calc_dom_wave = TRUE,
-    calc_OWT = TRUE,
-    save_csv = FALSE,
-  )
-}
-}
+# SR is applied to the output of wisp_qc_reflectance_data()
+reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+
+reflect_data_sr <- wisp_sr_reflectance_data(
+  qc_data       = reflect_data_qc,
+  calc_scatt    = TRUE,
+  calc_SPM      = TRUE,
+  calc_TUR      = TRUE,
+  calc_TSS      = TRUE,
+  calc_gons     = TRUE,
+  calc_gons740  = TRUE,
+  calc_NDCI     = TRUE,
+  calc_mishra   = TRUE,
+  calc_dom_wave = TRUE,
+  calc_OWT      = TRUE,
+  save_csv      = FALSE
+)
+reflect_data_sr
 
 }
 \author{

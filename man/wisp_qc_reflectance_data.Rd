@@ -114,29 +114,26 @@ quality assessment metrics derived from the literature (QA and QWIP),
 providing robust spectral validation through established optical criteria.
 }
 \examples{
-\donttest{
-# Requires a valid reflectance dataset retrieved from wisp_get_reflectance_data()
-if (exists("reflect_data")) {
-  reflect_data_qc <- wisp_qc_reflectance_data(
-    data = reflect_data,
-    maxPeak = 0.05,
-    maxPeak_blue = 0.02,
-    qa_threshold = 0.5,
-    qwip_threshold = 0.2,
-    calc_scatt = TRUE,
-    calc_SPM = TRUE,
-    calc_TUR = TRUE,
-    calc_TSS = TRUE,
-    calc_gons = TRUE,
-    calc_gons740 = TRUE,
-    calc_NDCI = TRUE,
-    calc_mishra = TRUE,
-    calc_dom_wave = TRUE,
-    calc_OWT = TRUE,
-    save_csv = FALSE,
-  )
-}
-}
+# Example data (the output of wisp_get_reflectance_data() for one day)
+reflect_data_qc <- wisp_qc_reflectance_data(
+  data           = wisp_example_data,
+  maxPeak        = 0.05,
+  maxPeak_blue   = 0.02,
+  qa_threshold   = 0.5,
+  qwip_threshold = 0.2,
+  calc_scatt     = TRUE,
+  calc_SPM       = TRUE,
+  calc_TUR       = TRUE,
+  calc_TSS       = TRUE,
+  calc_gons      = TRUE,
+  calc_gons740   = TRUE,
+  calc_NDCI      = TRUE,
+  calc_mishra    = TRUE,
+  calc_dom_wave  = TRUE,
+  calc_OWT       = TRUE,
+  save_csv       = FALSE
+)
+reflect_data_qc
 
 }
 \author{

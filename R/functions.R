@@ -46,55 +46,65 @@
 #' @export
 #' @examples
 #' \dontrun{
-#' # NA data
+#' # These examples use the public demo account of WISPcloud (userid "demo",
+#' # password "demo"), which gives access to the data of WISPstation001 on
+#' # 11 July 2018. With your own account, replace "demo" with your
+#' # credentials (or store them in the .Renviron file and read them with
+#' # Sys.getenv()). To try the other functions without an internet
+#' # connection, use the example dataset `wisp_example_data`.
+#' userid <- "demo"
+#' pwd    <- "demo"
+#'
+#' # with data (20 spectral signatures)
 #' reflect_data <- wisp_get_reflectance_data(
-#'   time_from = "2024-09-01T09:00",
-#'   time_to = "2024-09-01T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
-#' )
-#' 
-#' # with data
-#' reflect_data <- wisp_get_reflectance_data(
-#'   time_from = "2024-08-01T09:00",
-#'   time_to = "2024-08-01T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
+#'   time_from = "2018-07-11T09:00",
+#'   time_to   = "2018-07-11T14:00",
+#'   station   = "WISPstation001",
+#'   userid    = userid,
+#'   pwd       = pwd,
+#'   save_csv  = FALSE
 #' )
 #'
-#' # no data for the station selected
+#' # no data for the station selected: the message suggests the stations
+#' # with data on the same date (here WISPstation001)
 #' reflect_data <- wisp_get_reflectance_data(
-#'   time_from = "2019-06-20T09:00",
-#'   time_to = "2019-06-20T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
+#'   time_from = "2018-07-11T09:00",
+#'   time_to   = "2018-07-11T14:00",
+#'   station   = "WISPstation003",
+#'   userid    = userid,
+#'   pwd       = pwd,
+#'   save_csv  = FALSE
 #' )
-#' 
-#' # The two dates are not consistent
+#'
+#' # no data on this date (NULL is returned)
 #' reflect_data <- wisp_get_reflectance_data(
-#'   time_from = "2019-06-20T09:00",
-#'   time_to = "2020-06-20T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
+#'   time_from = "2024-08-01T09:00",
+#'   time_to   = "2024-08-01T14:00",
+#'   station   = "WISPstation012",
+#'   userid    = userid,
+#'   pwd       = pwd,
+#'   save_csv  = FALSE
+#' )
+#'
+#' # The two dates are not consistent: use wisp_get_reflectance_multi_data()
+#' reflect_data <- wisp_get_reflectance_data(
+#'   time_from = "2018-07-11T09:00",
+#'   time_to   = "2018-07-12T14:00",
+#'   station   = "WISPstation001",
+#'   userid    = userid,
+#'   pwd       = pwd,
+#'   save_csv  = FALSE
 #' )
 #' }
 #' 
 ### wisp_get_reflectance_data
 wisp_get_reflectance_data <- function(
     version   = "1.0",
-    time_from = NULL,
-    time_to   = NULL,
-    station   = NULL,
-    userid    = NULL,
-    pwd       = NULL,
+    time_from,
+    time_to,
+    station,
+    userid,
+    pwd,
     save_csv  = FALSE,
     out_dir   = NULL
 ) {
@@ -432,44 +442,47 @@ wisp_get_reflectance_data <- function(
 #' @export
 #' @examples
 #' \dontrun{
+#' # These examples use the public demo account of WISPcloud (userid "demo",
+#' # password "demo"), which gives access to the data of WISPstation001 in
+#' # July 2018. With your own account, replace "demo" with your credentials
+#' # (or store them in the .Renviron file and read them with Sys.getenv()).
+#' # To try the other functions without an internet connection, use the
+#' # example dataset `wisp_example_data`.
+#' userid <- "demo"
+#' pwd    <- "demo"
+#'
+#' # three days, from 09:00 to 14:00 UTC each day: the days without data are
+#' # skipped (a message reports them)
 #' reflect_data <- wisp_get_reflectance_multi_data(
-#'   time_from = "2024-04-08T09:00",
-#'   time_to = "2024-04-10T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
-#' )
-#' 
-#' # two stations (e.g. a WISPstation that changed its ID) in one request
-#' reflect_data <- wisp_get_reflectance_multi_data(
-#'   time_from = "2024-04-08T09:00",
-#'   time_to   = "2024-10-10T14:00",
-#'   station   = c("WISPstation012", "WISPstation013"),
+#'   time_from = "2018-07-10T09:00",
+#'   time_to   = "2018-07-12T14:00",
+#'   station   = "WISPstation001",
 #'   userid    = userid,
 #'   pwd       = pwd,
 #'   save_csv  = FALSE
 #' )
-#' 
-#' # NA data on 2024-09-01
+#'
+#' # two stations (e.g. a WISPstation that changed its ID) in one request:
+#' # the data are combined and `instrument.name` identifies the station
+#' # (this example needs an account with access to these stations)
 #' reflect_data <- wisp_get_reflectance_multi_data(
-#'   time_from = "2024-08-31T09:00",
-#'   time_to = "2024-09-02T14:00",
-#'   station = "WISPstation012",
-#'   userid = userid,
-#'   pwd = pwd,
-#'   save_csv = FALSE
+#'   time_from = "2024-04-08T09:00",
+#'   time_to   = "2024-10-10T14:00",
+#'   station   = c("WISPstation012", "WISPstation013"),
+#'   userid    = "your_userid",
+#'   pwd       = "your_password",
+#'   save_csv  = FALSE
 #' )
 #' }
 #' 
 ### wisp_get_reflectance_multi_data
 wisp_get_reflectance_multi_data <- function(
     version   = "1.0",
-    time_from = NULL,
-    time_to   = NULL,
-    station   = NULL,
-    userid    = NULL,
-    pwd       = NULL,
+    time_from,
+    time_to,
+    station,
+    userid,
+    pwd,
     save_csv  = FALSE,
     out_dir   = NULL
 ) {
@@ -625,29 +638,26 @@ wisp_get_reflectance_multi_data <- function(
 #' @importFrom units set_units
 #' @export
 #' @examples
-#' \donttest{
-#' # Requires a valid reflectance dataset retrieved from wisp_get_reflectance_data()
-#' if (exists("reflect_data")) {
-#'   reflect_data_qc <- wisp_qc_reflectance_data(
-#'     data = reflect_data,
-#'     maxPeak = 0.05,
-#'     maxPeak_blue = 0.02,
-#'     qa_threshold = 0.5,
-#'     qwip_threshold = 0.2,
-#'     calc_scatt = TRUE,
-#'     calc_SPM = TRUE,
-#'     calc_TUR = TRUE,
-#'     calc_TSS = TRUE,
-#'     calc_gons = TRUE,
-#'     calc_gons740 = TRUE,
-#'     calc_NDCI = TRUE,
-#'     calc_mishra = TRUE,
-#'     calc_dom_wave = TRUE,
-#'     calc_OWT = TRUE,
-#'     save_csv = FALSE,
-#'   )
-#' }
-#' }
+#' # Example data (the output of wisp_get_reflectance_data() for one day)
+#' reflect_data_qc <- wisp_qc_reflectance_data(
+#'   data           = wisp_example_data,
+#'   maxPeak        = 0.05,
+#'   maxPeak_blue   = 0.02,
+#'   qa_threshold   = 0.5,
+#'   qwip_threshold = 0.2,
+#'   calc_scatt     = TRUE,
+#'   calc_SPM       = TRUE,
+#'   calc_TUR       = TRUE,
+#'   calc_TSS       = TRUE,
+#'   calc_gons      = TRUE,
+#'   calc_gons740   = TRUE,
+#'   calc_NDCI      = TRUE,
+#'   calc_mishra    = TRUE,
+#'   calc_dom_wave  = TRUE,
+#'   calc_OWT       = TRUE,
+#'   save_csv       = FALSE
+#' )
+#' reflect_data_qc
 #' 
 ### wisp_qc_reflectance_data
 wisp_qc_reflectance_data <- function(
@@ -1111,25 +1121,24 @@ wisp_qc_reflectance_data <- function(
 #' @importFrom units set_units
 #' @export
 #' @examples
-#' \donttest{
-#' # Requires a valid dataset output from wisp_qc_reflectance_data()
-#' if (exists("reflect_data_qc")) {
-#'   reflect_data_sr <- wisp_sr_reflectance_data(
-#'     qc_data = reflect_data_qc,
-#'     calc_scatt = TRUE,
-#'     calc_SPM = TRUE,
-#'     calc_TUR = TRUE,
-#'     calc_TSS = TRUE,
-#'     calc_gons = TRUE,
-#'     calc_gons740 = TRUE,
-#'     calc_NDCI = TRUE,
-#'     calc_mishra = FALSE,
-#'     calc_dom_wave = TRUE,
-#'     calc_OWT = TRUE,
-#'     save_csv = FALSE,
-#'   )
-#' }
-#' }
+#' # SR is applied to the output of wisp_qc_reflectance_data()
+#' reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+#'
+#' reflect_data_sr <- wisp_sr_reflectance_data(
+#'   qc_data       = reflect_data_qc,
+#'   calc_scatt    = TRUE,
+#'   calc_SPM      = TRUE,
+#'   calc_TUR      = TRUE,
+#'   calc_TSS      = TRUE,
+#'   calc_gons     = TRUE,
+#'   calc_gons740  = TRUE,
+#'   calc_NDCI     = TRUE,
+#'   calc_mishra   = TRUE,
+#'   calc_dom_wave = TRUE,
+#'   calc_OWT      = TRUE,
+#'   save_csv      = FALSE
+#' )
+#' reflect_data_sr
 #'
 ### wisp_sr_reflectance_data
 wisp_sr_reflectance_data <- function(
@@ -2610,8 +2619,11 @@ wisp_calc_OWT_class <- function(data) {
 #' @importFrom plotly ggplotly
 #' @export
 #' @examples
-#' if (interactive()) {
-#'   wisp_plot_reflectance_data(
+#' # Example data after Quality Control (QC) and Sky-glint Removal (SR)
+#' reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+#' reflect_data_sr <- wisp_sr_reflectance_data(reflect_data_qc)
+#'
+#' fig <- wisp_plot_reflectance_data(
 #'     data = reflect_data_sr,
 #'     legend_TSM = TRUE,
 #'     legend_Chla = TRUE,
@@ -2631,8 +2643,8 @@ wisp_calc_OWT_class <- function(data) {
 #'     legend_OWT_class = FALSE,
 #'     legend_OWT_score = FALSE,
 #'     legend_OWT_z_dist = FALSE
-#'   )
-#' }
+#' )
+#' if (interactive()) print(fig)
 #'
 ### wisp_plot_reflectance_data
 wisp_plot_reflectance_data <- function(
@@ -2797,21 +2809,24 @@ wisp_plot_reflectance_data <- function(
 #' @importFrom plotly subplot layout
 #' @export
 #' @examples
-#' if (interactive()) {
-#'   custom_raw <- list(legend_TSM = FALSE, legend_Chla = FALSE)
-#'   custom_qc  <- list(legend_TSM = TRUE, legend_Chla = TRUE, legend_Kd = FALSE)
-#'   custom_sr  <- list(legend_TSM = TRUE, legend_mishra_CHL = FALSE)
-#' 
-#'   fig_comparison <- wisp_plot_comparison(
-#'     raw_data = reflect_data,
-#'     qc_data  = reflect_data_qc,
-#'     sr_data  = reflect_data_sr,
-#'     raw_args = custom_raw,
-#'     qc_args  = custom_qc,
-#'     sr_args  = custom_sr
-#'   )
-#'   print(fig_comparison)
-#' }
+#' # Example data: native, after QC and after SR
+#' reflect_data    <- wisp_example_data
+#' reflect_data_qc <- wisp_qc_reflectance_data(reflect_data)
+#' reflect_data_sr <- wisp_sr_reflectance_data(reflect_data_qc)
+#'
+#' custom_raw <- list(legend_TSM = FALSE, legend_Chla = FALSE)
+#' custom_qc  <- list(legend_TSM = TRUE, legend_Chla = TRUE, legend_Kd = FALSE)
+#' custom_sr  <- list(legend_TSM = TRUE, legend_mishra_CHL = FALSE)
+#'
+#' fig_comparison <- wisp_plot_comparison(
+#'   raw_data = reflect_data,
+#'   qc_data  = reflect_data_qc,
+#'   sr_data  = reflect_data_sr,
+#'   raw_args = custom_raw,
+#'   qc_args  = custom_qc,
+#'   sr_args  = custom_sr
+#' )
+#' if (interactive()) print(fig_comparison)
 #'
 ### wisp_plot_comparison
 wisp_plot_comparison <- function(
@@ -3009,25 +3024,31 @@ wisp_plot_comparison <- function(
 #'   as_labeller scale_x_datetime
 #' @export
 #' @examples
-#' if (interactive()) {
-#'   # Standard plot with facets for each parameter
-#'   fig_trend <- wisp_trend_plot(
-#'     data       = reflect_data_sr,
-#'     params     = c("TSM", "Chla"),
-#'     aggregate  = "none",
-#'     merge_plot = FALSE
-#'   )
-#'   print(fig_trend)
-#'  
-#'   # Merged plot for parameters with common units 
-#'   fig_merged <- wisp_trend_plot(
-#'     data       = reflect_data_sr,
-#'     params     = c("TSM", "Novoa_SPM"),
-#'     aggregate  = "daily_mean",
-#'     merge_plot = TRUE
-#'   )
-#'   print(fig_merged)
-#' }
+#' # Example data (one day) after QC and SR
+#' reflect_data_sr <- wisp_sr_reflectance_data(
+#'   wisp_qc_reflectance_data(wisp_example_data)
+#' )
+#'
+#' # Standard plot with facets for each parameter
+#' fig_trend <- wisp_trend_plot(
+#'   data       = reflect_data_sr,
+#'   params     = c("TSM", "Chla"),
+#'   aggregate  = "none",
+#'   merge_plot = FALSE
+#' )
+#' if (interactive()) print(fig_trend)
+#'
+#' # Merged plot for parameters with common units
+#' fig_merged <- wisp_trend_plot(
+#'   data       = reflect_data_sr,
+#'   params     = c("TSM", "Novoa_SPM"),
+#'   aggregate  = "none",
+#'   merge_plot = TRUE
+#' )
+#' if (interactive()) print(fig_merged)
+#'
+#' # With the data of more days (e.g. from wisp_get_reflectance_multi_data())
+#' # use aggregate = "daily_mean" or "daily_median"
 #' 
 ### wisp_trend_plot
 wisp_trend_plot <- function(
