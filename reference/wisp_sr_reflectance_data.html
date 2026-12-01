@@ -21,7 +21,7 @@ of water constituents."><script defer data-domain="docs.ropensci.org/relter" src
 
     <a class="navbar-brand me-2" href="../index.html">WISP.data</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,9 @@ Difference Chlorophyll Index algorithm by Mishra and Mishra (2012). Default is <
 
 <dt id="arg-calc-mishra">calc_mishra<a class="anchor" aria-label="anchor" href="#arg-calc-mishra"></a></dt>
 <dd><p>A <code>logical</code>. If <code>TRUE</code>, the function calculates chlorophyll
-using Mishra and Mishra (2012) algorithm. Default is <code>TRUE</code>.</p></dd>
+using Mishra and Mishra (2012) algorithm. NDCI is computed internally even
+if <code>calc_NDCI = FALSE</code> (in that case the NDCI column is not added).
+Default is <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-calc-dom-wave">calc_dom_wave<a class="anchor" aria-label="anchor" href="#arg-calc-dom-wave"></a></dt>
@@ -150,7 +152,9 @@ significantly from the typical range of that class. Default is <code>TRUE</code>
 
 
 <dt id="arg-save-csv">save_csv<a class="anchor" aria-label="anchor" href="#arg-save-csv"></a></dt>
-<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data.</p></dd>
+<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data
+in a CSV file named <code>&lt;prefix&gt;_YYYYMMDD.csv</code> (or <code>&lt;prefix&gt;_YYYYMMDD_YYYYMMDD.csv</code>
+when the data cover more than one day). No file is written if there are no data.</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>

@@ -1,5 +1,86 @@
 # Changelog
 
+## WISP.data (development version)
+
+### New features
+
+- [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md)
+  and
+  [`wisp_get_reflectance_multi_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_multi_data.md)
+  accept several stations at once, e.g.
+  `station = c("WISPstation012", "WISPstation013")` when a WISPstation
+  changed its ID over time: the data are combined in a single result
+  (sorted by date, `instrument.name` identifies the station). Several
+  stations can also be selected in
+  [`wisp_runApp()`](https://github.com/oggioniale/WISP.data/reference/wisp_runApp.md).
+- [`wisp_plot_comparison()`](https://github.com/oggioniale/WISP.data/reference/wisp_plot_comparison.md):
+  each panel has a black frame and its own title (WISPstation, QC, SR).
+- [`wisp_trend_plot()`](https://github.com/oggioniale/WISP.data/reference/wisp_trend_plot.md):
+  each panel and facet title has a black frame, both axes have tick
+  marks, the legend shows the parameters with their units and is placed
+  on the right, starting at the height of the first facet title, so it
+  no longer overlaps the title.
+- [`wisp_runApp()`](https://github.com/oggioniale/WISP.data/reference/wisp_runApp.md)
+  has a “Time trend” tab with the plot of
+  [`wisp_trend_plot()`](https://github.com/oggioniale/WISP.data/reference/wisp_trend_plot.md):
+  dataset (native, QC, SR), parameters, aggregation and merge of the
+  parameters with the same units can be selected.
+- `R/wisp_runApp.R` can be opened in RStudio and run with “Source” (or
+  by running all its lines): the package is loaded from the source
+  folder and the app is launched.
+
+### Bug fixes
+
+- [`wisp_qc_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_qc_reflectance_data.md):
+  - QA and QWIP are no longer added to the removal reasons of spectral
+    signatures already removed by QC1-QC6: the messages (e.g. `QC1`
+    instead of `QC1 QA QWIP`) and the summary table now report the
+    actual reasons.
+  - QWIP uses the absolute value of the score: spectral signatures with
+    `|QWIP| > qwip_threshold` are removed (strongly negative scores were
+    kept before), as in Dierssen et al. (2022).
+  - Spectral signatures are identified by their position instead of
+    `measurement.date`, so duplicated or missing dates and `NA` values
+    no longer cause wrong flags.
+  - `calc_mishra = TRUE` now works with `calc_NDCI = FALSE` (NDCI is
+    computed internally without adding the NDCI column).
+- [`wisp_sr_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_sr_reflectance_data.md):
+  - the median used to compute `delta` is now computed on 750-780 nm, as
+    in Jiang et al. (2020) (750-799 nm was used before). **SR results
+    change.**
+  - reflectance columns and `delta` keep their units (`1/sr`).
+  - spectral signatures whose `delta` cannot be computed are not
+    corrected.
+- [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md):
+  - the suggestion of other stations with data on the requested date now
+    works (the check was made on the wrong dataset).
+  - responses without measurements no longer cause an error.
+  - `save_csv = TRUE` with no data no longer causes an error (no file is
+    written).
+  - the API requests are no longer printed in the console
+    (`verbosity = 0`).
+  - the wavelengths are read from the API response instead of being
+    fixed to 350-900 nm.
+- [`wisp_get_reflectance_multi_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_multi_data.md)
+  checks the format of `time_from` and `time_to` and that the time
+  window is valid.
+- Spectral signatures with missing bands no longer stop the calculation
+  of the bio-optical parameters (scattering, Novoa SPM/TUR, Jiang TSS,
+  dominant wavelength, OWT): `NA` values are returned for those
+  signatures.
+- [`wisp_runApp()`](https://github.com/oggioniale/WISP.data/reference/wisp_runApp.md):
+  SR can be selected only together with QC (SR without QC silently
+  returned no data) and the end hour must be later than the start hour.
+
+### Changes
+
+- All the CSV files are named with dates in the format `YYYYMMDD`:
+  [`wisp_get_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_get_reflectance_data.md)
+  now writes `reflectance_data_20240801.csv` instead of
+  `reflectance_data_2024-08-01.csv`.
+- `time_from` and `time_to` must be in the format `"YYYY-MM-DDTHH:MM"`;
+  `station`, `userid` and `pwd` are checked before the API request.
+
 ## WISP.data 1.0.0
 
 CRAN release: 2026-09-29

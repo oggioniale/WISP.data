@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">WISP.data</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +76,10 @@ dates.<a class="anchor" aria-label="anchor" href="#get-data-from-the-wisp-statio
 </h2>
 <p>In this function if the <code>save_csv</code> parameter is set to
 <code>TRUE</code>, the function will save the reflectance data as a .csv
-file in the ‘output’ folder within the working directory.</p>
+file (<code>reflectance_data_YYYYMMDD_YYYYMMDD.csv</code>) in the
+<code>out_dir</code> folder (default: <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>). Dates and
+times must be given in the format <code>"YYYY-MM-DDTHH:MM"</code>
+(UTC).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_get_reflectance_multi_data.html">wisp_get_reflectance_multi_data</a></span><span class="op">(</span></span>
 <span>  time_from <span class="op">=</span> <span class="st">"2024-09-11T09:00"</span>,</span>
@@ -93,8 +96,9 @@ file in the ‘output’ folder within the working directory.</p>
 </h2>
 <p>In this function if the <code>save_csv</code> parameter is set to
 <code>TRUE</code>, the function will save the quality checked
-reflectance data as a .csv file in the ‘output’ folder within the
-working directory.</p>
+reflectance data as a .csv file
+(<code>reflectance_data_qc_YYYYMMDD_YYYYMMDD.csv</code>) in the
+<code>out_dir</code> folder (default: <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>).</p>
 <p>User-configurable Parameters:</p>
 <ul>
 <li>
@@ -104,11 +108,13 @@ threshold. Default: 0.05</li>
 <strong>maxPeak_blue</strong> (numeric): maximum allowed threshold
 for the blue region. Default: 0.02</li>
 <li>
-<strong>qa_threshold</strong> (numeric): maximum threshold for the
-QA index. Default: 0.5</li>
+<strong>qa_threshold</strong> (numeric): minimum threshold for the
+QA score (spectral signatures with a lower score are removed). Default:
+0.5</li>
 <li>
-<strong>qwip_threshold</strong> (numeric): minimum threshold for the
-QWIP index. Default: 0.2</li>
+<strong>qwip_threshold</strong> (numeric): maximum threshold for the
+absolute value of the QWIP score (spectral signatures with |QWIP| &gt;
+threshold are removed). Default: 0.2</li>
 <li>
 <strong>calc_scatt</strong> (logical): if <code>TRUE</code>,
 computes scattering parameters and band ratios</li>
@@ -132,7 +138,8 @@ computes CHL concentration according to Gons et al. (2002)</li>
 NDCI index according to Mishra et al. (2012)</li>
 <li>
 <strong>calc_mishra</strong> (logical): if <code>TRUE</code>,
-computes CHL concentration according to Mishra et al. (2012)</li>
+computes CHL concentration according to Mishra et al. (2012) (NDCI is
+computed internally also when <code>calc_NDCI = FALSE</code>)</li>
 <li>
 <strong>calc_dom_wave</strong> (logical): if <code>TRUE</code>,
 computes dominant wavelength and Hue Angle</li>
@@ -164,61 +171,60 @@ Optical Water Type classification</li>
 <span><span class="co"># ----</span></span>
 <span><span class="co"># 106 spectral signatures were removed during QC:</span></span>
 <span><span class="co"># </span></span>
-<span><span class="co"># - 16 spectral signatures were removed thanks to QA+QWIP</span></span>
-<span><span class="co"># - 2 spectral signatures were removed thanks to QC1+QA+QWIP</span></span>
-<span><span class="co"># - 4 spectral signatures were removed thanks to QC2+QA+QWIP</span></span>
-<span><span class="co"># - 1 spectral signatures were removed thanks to QC3+QC4+QA+QWIP</span></span>
-<span><span class="co"># - 4 spectral signatures were removed thanks to QC4+QA+QWIP</span></span>
-<span><span class="co"># - 79 spectral signatures were removed thanks to QC6+QA+QWIP</span></span>
+<span><span class="co"># - 16 spectral signatures were removed thanks to QA</span></span>
+<span><span class="co"># - 2 spectral signatures were removed thanks to QC1</span></span>
+<span><span class="co"># - 4 spectral signatures were removed thanks to QC2</span></span>
+<span><span class="co"># - 1 spectral signatures were removed thanks to QC3+QC4</span></span>
+<span><span class="co"># - 4 spectral signatures were removed thanks to QC4</span></span>
+<span><span class="co"># - 79 spectral signatures were removed thanks to QC6</span></span>
 <span><span class="co"># </span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 09:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 09:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 09:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 09:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 10:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 10:15:05 has been removed thanks to: QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 10:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 10:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 11:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 11:15:05 has been removed thanks to: QC2 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 11:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 11:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 12:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 12:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 12:30:06 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 12:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 13:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 13:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-11 13:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 09:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 09:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 09:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 09:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 10:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 10:15:05 has been removed thanks to: QA</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 10:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 10:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 11:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 11:15:05 has been removed thanks to: QC2</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 11:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 11:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 12:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 12:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 12:30:06 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 12:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 13:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 13:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-11 13:30:05 has been removed thanks to: QC6</span></span>
 <span><span class="co"># ...</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 09:00:05 has been removed thanks to: QC3 QC4 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 09:15:05 has been removed thanks to: QC4 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 09:30:05 has been removed thanks to: QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 09:45:05 has been removed thanks to: QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 10:00:05 has been removed thanks to: QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 10:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 10:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 10:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 11:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 11:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 11:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 11:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 12:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 12:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 12:30:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 12:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 13:00:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 13:15:05 has been removed thanks to: QC6 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 13:30:05 has been removed thanks to: QC4 QA QWIP</span></span>
-<span><span class="co"># The spectral signature of 2024-09-17 13:45:05 has been removed thanks to: QC6 QA QWIP</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 09:00:05 has been removed thanks to: QC3 QC4</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 09:15:05 has been removed thanks to: QC4</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 09:30:05 has been removed thanks to: QA</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 09:45:05 has been removed thanks to: QA</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 10:00:05 has been removed thanks to: QA</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 10:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 10:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 10:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 11:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 11:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 11:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 11:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 12:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 12:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 12:30:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 12:45:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 13:00:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 13:15:05 has been removed thanks to: QC6</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 13:30:05 has been removed thanks to: QC4</span></span>
+<span><span class="co"># The spectral signature of 2024-09-17 13:45:05 has been removed thanks to: QC6</span></span>
 <span><span class="co"># </span></span>
-<span><span class="co"># QA remove spectral signatures with low quality based on Wei et al. (2016)</span></span>
 <span><span class="co"># QC1 remove spectral signatures with negative values below 845 nm</span></span>
 <span><span class="co"># QC2 remove spectral signatures with outliers in the NIR (840 nm &gt; 700 nm)</span></span>
 <span><span class="co"># QC3 remove spectral signatures with maximum peak greater than maxPeak</span></span>
 <span><span class="co"># QC4 remove spectral signatures with outliers in the Blue domain</span></span>
 <span><span class="co"># QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality</span></span>
-<span><span class="co"># QWIP remove spectral signatures with low quality based on Dierssen et al., 2022</span></span>
+<span><span class="co"># QA remove spectral signatures with low quality based on Wei et al. (2016)</span></span>
 <span><span class="co"># ----</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -226,8 +232,10 @@ Optical Water Type classification</li>
 </h2>
 <p>In this function if the <code>save_csv</code> parameter is set to
 <code>TRUE</code>, the function will save the reflectance data with the
-sunglint removed as a .csv file in the ‘output’ folder within the
-working directory.</p>
+sunglint removed as a .csv file
+(<code>reflectance_data_sr_YYYYMMDD_YYYYMMDD.csv</code>) in the
+<code>out_dir</code> folder (default: <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>). SR
+requires the output of <code><a href="../reference/wisp_qc_reflectance_data.html">wisp_qc_reflectance_data()</a></code>.</p>
 <p>User-configurable Parameters:</p>
 <ul>
 <li>
@@ -253,7 +261,8 @@ computes CHL concentration according to Gons et al. (2002)</li>
 NDCI index according to Mishra et al. (2012)</li>
 <li>
 <strong>calc_mishra</strong> (logical): if <code>TRUE</code>,
-computes CHL concentration according to Mishra et al. (2012)</li>
+computes CHL concentration according to Mishra et al. (2012) (NDCI is
+computed internally also when <code>calc_NDCI = FALSE</code>)</li>
 <li>
 <strong>calc_dom_wave</strong> (logical): if <code>TRUE</code>,
 computes dominant wavelength and Hue Angle</li>

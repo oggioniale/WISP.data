@@ -11,8 +11,10 @@ pwd <- Sys.getenv("WISP_IREA_PSW")
 ## Get data from the WISP station server for a single or multiple dates.
 
 In this function if the `save_csv` parameter is set to `TRUE`, the
-function will save the reflectance data as a .csv file in the ‘output’
-folder within the working directory.
+function will save the reflectance data as a .csv file
+(`reflectance_data_YYYYMMDD_YYYYMMDD.csv`) in the `out_dir` folder
+(default: [`tempdir()`](https://rdrr.io/r/base/tempfile.html)). Dates
+and times must be given in the format `"YYYY-MM-DDTHH:MM"` (UTC).
 
 ``` r
 
@@ -31,7 +33,8 @@ reflect_data <- WISP.data::wisp_get_reflectance_multi_data(
 
 In this function if the `save_csv` parameter is set to `TRUE`, the
 function will save the quality checked reflectance data as a .csv file
-in the ‘output’ folder within the working directory.
+(`reflectance_data_qc_YYYYMMDD_YYYYMMDD.csv`) in the `out_dir` folder
+(default: [`tempdir()`](https://rdrr.io/r/base/tempfile.html)).
 
 User-configurable Parameters:
 
@@ -39,10 +42,11 @@ User-configurable Parameters:
   Default: 0.05
 - **maxPeak_blue** (numeric): maximum allowed threshold for the blue
   region. Default: 0.02
-- **qa_threshold** (numeric): maximum threshold for the QA index.
-  Default: 0.5
-- **qwip_threshold** (numeric): minimum threshold for the QWIP index.
-  Default: 0.2
+- **qa_threshold** (numeric): minimum threshold for the QA score
+  (spectral signatures with a lower score are removed). Default: 0.5
+- **qwip_threshold** (numeric): maximum threshold for the absolute value
+  of the QWIP score (spectral signatures with \|QWIP\| \> threshold are
+  removed). Default: 0.2
 - **calc_scatt** (logical): if `TRUE`, computes scattering parameters
   and band ratios
 - **calc_SPM** (logical): if `TRUE`, computes SPM concentration
@@ -58,7 +62,8 @@ User-configurable Parameters:
 - **calc_NDCI** (logical): if `TRUE`, computes NDCI index according to
   Mishra et al. (2012)
 - **calc_mishra** (logical): if `TRUE`, computes CHL concentration
-  according to Mishra et al. (2012)
+  according to Mishra et al. (2012) (NDCI is computed internally also
+  when `calc_NDCI = FALSE`)
 - **calc_dom_wave** (logical): if `TRUE`, computes dominant wavelength
   and Hue Angle
 - **calc_OWT** (logical): if `TRUE`, computes Optical Water Type
@@ -89,61 +94,60 @@ reflect_data_qc <- WISP.data::wisp_qc_reflectance_data(
 # ----
 # 106 spectral signatures were removed during QC:
 # 
-# - 16 spectral signatures were removed thanks to QA+QWIP
-# - 2 spectral signatures were removed thanks to QC1+QA+QWIP
-# - 4 spectral signatures were removed thanks to QC2+QA+QWIP
-# - 1 spectral signatures were removed thanks to QC3+QC4+QA+QWIP
-# - 4 spectral signatures were removed thanks to QC4+QA+QWIP
-# - 79 spectral signatures were removed thanks to QC6+QA+QWIP
+# - 16 spectral signatures were removed thanks to QA
+# - 2 spectral signatures were removed thanks to QC1
+# - 4 spectral signatures were removed thanks to QC2
+# - 1 spectral signatures were removed thanks to QC3+QC4
+# - 4 spectral signatures were removed thanks to QC4
+# - 79 spectral signatures were removed thanks to QC6
 # 
-# The spectral signature of 2024-09-11 09:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 09:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 09:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 09:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 10:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 10:15:05 has been removed thanks to: QA QWIP
-# The spectral signature of 2024-09-11 10:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 10:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 11:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 11:15:05 has been removed thanks to: QC2 QA QWIP
-# The spectral signature of 2024-09-11 11:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 11:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 12:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 12:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 12:30:06 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 12:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 13:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 13:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-11 13:30:05 has been removed thanks to: QC6 QA QWIP
+# The spectral signature of 2024-09-11 09:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 09:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 09:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 09:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 10:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 10:15:05 has been removed thanks to: QA
+# The spectral signature of 2024-09-11 10:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 10:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 11:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 11:15:05 has been removed thanks to: QC2
+# The spectral signature of 2024-09-11 11:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 11:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 12:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 12:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 12:30:06 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 12:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 13:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 13:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-11 13:30:05 has been removed thanks to: QC6
 # ...
-# The spectral signature of 2024-09-17 09:00:05 has been removed thanks to: QC3 QC4 QA QWIP
-# The spectral signature of 2024-09-17 09:15:05 has been removed thanks to: QC4 QA QWIP
-# The spectral signature of 2024-09-17 09:30:05 has been removed thanks to: QA QWIP
-# The spectral signature of 2024-09-17 09:45:05 has been removed thanks to: QA QWIP
-# The spectral signature of 2024-09-17 10:00:05 has been removed thanks to: QA QWIP
-# The spectral signature of 2024-09-17 10:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 10:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 10:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 11:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 11:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 11:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 11:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 12:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 12:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 12:30:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 12:45:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 13:00:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 13:15:05 has been removed thanks to: QC6 QA QWIP
-# The spectral signature of 2024-09-17 13:30:05 has been removed thanks to: QC4 QA QWIP
-# The spectral signature of 2024-09-17 13:45:05 has been removed thanks to: QC6 QA QWIP
+# The spectral signature of 2024-09-17 09:00:05 has been removed thanks to: QC3 QC4
+# The spectral signature of 2024-09-17 09:15:05 has been removed thanks to: QC4
+# The spectral signature of 2024-09-17 09:30:05 has been removed thanks to: QA
+# The spectral signature of 2024-09-17 09:45:05 has been removed thanks to: QA
+# The spectral signature of 2024-09-17 10:00:05 has been removed thanks to: QA
+# The spectral signature of 2024-09-17 10:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 10:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 10:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 11:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 11:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 11:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 11:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 12:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 12:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 12:30:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 12:45:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 13:00:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 13:15:05 has been removed thanks to: QC6
+# The spectral signature of 2024-09-17 13:30:05 has been removed thanks to: QC4
+# The spectral signature of 2024-09-17 13:45:05 has been removed thanks to: QC6
 # 
-# QA remove spectral signatures with low quality based on Wei et al. (2016)
 # QC1 remove spectral signatures with negative values below 845 nm
 # QC2 remove spectral signatures with outliers in the NIR (840 nm > 700 nm)
 # QC3 remove spectral signatures with maximum peak greater than maxPeak
 # QC4 remove spectral signatures with outliers in the Blue domain
 # QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality
-# QWIP remove spectral signatures with low quality based on Dierssen et al., 2022
+# QA remove spectral signatures with low quality based on Wei et al. (2016)
 # ----
 ```
 
@@ -151,7 +155,10 @@ reflect_data_qc <- WISP.data::wisp_qc_reflectance_data(
 
 In this function if the `save_csv` parameter is set to `TRUE`, the
 function will save the reflectance data with the sunglint removed as a
-.csv file in the ‘output’ folder within the working directory.
+.csv file (`reflectance_data_sr_YYYYMMDD_YYYYMMDD.csv`) in the `out_dir`
+folder (default: [`tempdir()`](https://rdrr.io/r/base/tempfile.html)).
+SR requires the output of
+[`wisp_qc_reflectance_data()`](https://github.com/oggioniale/WISP.data/reference/wisp_qc_reflectance_data.md).
 
 User-configurable Parameters:
 
@@ -170,7 +177,8 @@ User-configurable Parameters:
 - **calc_NDCI** (logical): if `TRUE`, computes NDCI index according to
   Mishra et al. (2012)
 - **calc_mishra** (logical): if `TRUE`, computes CHL concentration
-  according to Mishra et al. (2012)
+  according to Mishra et al. (2012) (NDCI is computed internally also
+  when `calc_NDCI = FALSE`)
 - **calc_dom_wave** (logical): if `TRUE`, computes dominant wavelength
   and Hue Angle
 - **calc_OWT** (logical): if `TRUE`, computes Optical Water Type

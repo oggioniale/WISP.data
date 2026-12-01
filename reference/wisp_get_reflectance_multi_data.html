@@ -17,7 +17,7 @@ all retrieved data into a single, coherent tibble."><script defer data-domain="d
 
     <a class="navbar-brand me-2" href="../index.html">WISP.data</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,17 +77,21 @@ is "1.0"</p></dd>
 
 
 <dt id="arg-time-from">time_from<a class="anchor" aria-label="anchor" href="#arg-time-from"></a></dt>
-<dd><p>A <code>character</code>. It is the date and time from which the data
-is requested.</p></dd>
+<dd><p>A <code>character</code>. It is the date and time (UTC) from which
+the data is requested, in the format <code>"YYYY-MM-DDTHH:MM"</code>.</p></dd>
 
 
 <dt id="arg-time-to">time_to<a class="anchor" aria-label="anchor" href="#arg-time-to"></a></dt>
-<dd><p>A <code>character</code>. It is the date and time to which the data
-is requested.</p></dd>
+<dd><p>A <code>character</code>. It is the date and time (UTC) to which the
+data is requested, in the format <code>"YYYY-MM-DDTHH:MM"</code>.</p></dd>
 
 
 <dt id="arg-station">station<a class="anchor" aria-label="anchor" href="#arg-station"></a></dt>
-<dd><p>A <code>character</code>. It is the name of the station.</p></dd>
+<dd><p>A <code>character</code> vector with the name of the station, e.g.
+<code>"WISPstation012"</code>. Several stations can be requested at once, e.g.
+<code>c("WISPstation012", "WISPstation013")</code> when the ID of a WISPstation
+changed over time: the data of all the stations are combined in a single
+result (the column <code>instrument.name</code> identifies the station).</p></dd>
 
 
 <dt id="arg-userid">userid<a class="anchor" aria-label="anchor" href="#arg-userid"></a></dt>
@@ -99,7 +103,9 @@ is requested.</p></dd>
 
 
 <dt id="arg-save-csv">save_csv<a class="anchor" aria-label="anchor" href="#arg-save-csv"></a></dt>
-<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data.</p></dd>
+<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data
+in a CSV file named <code>&lt;prefix&gt;_YYYYMMDD.csv</code> (or <code>&lt;prefix&gt;_YYYYMMDD_YYYYMMDD.csv</code>
+when the data cover more than one day). No file is written if there are no data.</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
@@ -131,6 +137,16 @@ by instrument by default, all the reflectance values from 350 to 900 nm.</p>
 <span class="r-in"><span>  userid <span class="op">=</span> <span class="va">userid</span>,</span></span>
 <span class="r-in"><span>  pwd <span class="op">=</span> <span class="va">pwd</span>,</span></span>
 <span class="r-in"><span>  save_csv <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># two stations (e.g. a WISPstation that changed its ID) in one request</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data</span> <span class="op">&lt;-</span> <span class="fu">wisp_get_reflectance_multi_data</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  time_from <span class="op">=</span> <span class="st">"2024-04-08T09:00"</span>,</span></span>
+<span class="r-in"><span>  time_to   <span class="op">=</span> <span class="st">"2024-10-10T14:00"</span>,</span></span>
+<span class="r-in"><span>  station   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WISPstation012"</span>, <span class="st">"WISPstation013"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  userid    <span class="op">=</span> <span class="va">userid</span>,</span></span>
+<span class="r-in"><span>  pwd       <span class="op">=</span> <span class="va">pwd</span>,</span></span>
+<span class="r-in"><span>  save_csv  <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># NA data on 2024-09-01</span></span></span>

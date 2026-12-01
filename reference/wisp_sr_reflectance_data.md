@@ -77,7 +77,9 @@ wisp_sr_reflectance_data(
 - calc_mishra:
 
   A `logical`. If `TRUE`, the function calculates chlorophyll using
-  Mishra and Mishra (2012) algorithm. Default is `TRUE`.
+  Mishra and Mishra (2012) algorithm. NDCI is computed internally even
+  if `calc_NDCI = FALSE` (in that case the NDCI column is not added).
+  Default is `TRUE`.
 
 - calc_dom_wave:
 
@@ -105,7 +107,10 @@ wisp_sr_reflectance_data(
 
 - save_csv:
 
-  A `logical`. If `TRUE`, the function saves the reflectance data.
+  A `logical`. If `TRUE`, the function saves the reflectance data in a
+  CSV file named `<prefix>_YYYYMMDD.csv` (or
+  `<prefix>_YYYYMMDD_YYYYMMDD.csv` when the data cover more than one
+  day). No file is written if there are no data.
 
 - out_dir:
 

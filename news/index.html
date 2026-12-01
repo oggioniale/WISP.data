@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">WISP.data</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,10 +34,65 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="wispdata-development-version">WISP.data (development version)<a class="anchor" aria-label="anchor" href="#wispdata-development-version"></a></h2>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/wisp_get_reflectance_data.html">wisp_get_reflectance_data()</a></code> and <code><a href="../reference/wisp_get_reflectance_multi_data.html">wisp_get_reflectance_multi_data()</a></code> accept several stations at once, e.g. <code>station = c("WISPstation012", "WISPstation013")</code> when a WISPstation changed its ID over time: the data are combined in a single result (sorted by date, <code>instrument.name</code> identifies the station). Several stations can also be selected in <code><a href="../reference/wisp_runApp.html">wisp_runApp()</a></code>.</li>
+<li>
+<code><a href="../reference/wisp_plot_comparison.html">wisp_plot_comparison()</a></code>: each panel has a black frame and its own title (WISPstation, QC, SR).</li>
+<li>
+<code><a href="../reference/wisp_trend_plot.html">wisp_trend_plot()</a></code>: each panel and facet title has a black frame, both axes have tick marks, the legend shows the parameters with their units and is placed on the right, starting at the height of the first facet title, so it no longer overlaps the title.</li>
+<li>
+<code><a href="../reference/wisp_runApp.html">wisp_runApp()</a></code> has a “Time trend” tab with the plot of <code><a href="../reference/wisp_trend_plot.html">wisp_trend_plot()</a></code>: dataset (native, QC, SR), parameters, aggregation and merge of the parameters with the same units can be selected.</li>
+<li>
+<code>R/wisp_runApp.R</code> can be opened in RStudio and run with “Source” (or by running all its lines): the package is loaded from the source folder and the app is launched.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/wisp_qc_reflectance_data.html">wisp_qc_reflectance_data()</a></code>:
+<ul><li>QA and QWIP are no longer added to the removal reasons of spectral signatures already removed by QC1-QC6: the messages (e.g. <code>QC1</code> instead of <code>QC1 QA QWIP</code>) and the summary table now report the actual reasons.</li>
+<li>QWIP uses the absolute value of the score: spectral signatures with <code>|QWIP| &gt; qwip_threshold</code> are removed (strongly negative scores were kept before), as in Dierssen et al. (2022).</li>
+<li>Spectral signatures are identified by their position instead of <code>measurement.date</code>, so duplicated or missing dates and <code>NA</code> values no longer cause wrong flags.</li>
+<li>
+<code>calc_mishra = TRUE</code> now works with <code>calc_NDCI = FALSE</code> (NDCI is computed internally without adding the NDCI column).</li>
+</ul></li>
+<li>
+<code><a href="../reference/wisp_sr_reflectance_data.html">wisp_sr_reflectance_data()</a></code>:
+<ul><li>the median used to compute <code>delta</code> is now computed on 750-780 nm, as in Jiang et al. (2020) (750-799 nm was used before). <strong>SR results change.</strong>
+</li>
+<li>reflectance columns and <code>delta</code> keep their units (<code>1/sr</code>).</li>
+<li>spectral signatures whose <code>delta</code> cannot be computed are not corrected.</li>
+</ul></li>
+<li>
+<code><a href="../reference/wisp_get_reflectance_data.html">wisp_get_reflectance_data()</a></code>:
+<ul><li>the suggestion of other stations with data on the requested date now works (the check was made on the wrong dataset).</li>
+<li>responses without measurements no longer cause an error.</li>
+<li>
+<code>save_csv = TRUE</code> with no data no longer causes an error (no file is written).</li>
+<li>the API requests are no longer printed in the console (<code>verbosity = 0</code>).</li>
+<li>the wavelengths are read from the API response instead of being fixed to 350-900 nm.</li>
+</ul></li>
+<li>
+<code><a href="../reference/wisp_get_reflectance_multi_data.html">wisp_get_reflectance_multi_data()</a></code> checks the format of <code>time_from</code> and <code>time_to</code> and that the time window is valid.</li>
+<li>Spectral signatures with missing bands no longer stop the calculation of the bio-optical parameters (scattering, Novoa SPM/TUR, Jiang TSS, dominant wavelength, OWT): <code>NA</code> values are returned for those signatures.</li>
+<li>
+<code><a href="../reference/wisp_runApp.html">wisp_runApp()</a></code>: SR can be selected only together with QC (SR without QC silently returned no data) and the end hour must be later than the start hour.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-development-version">Changes<a class="anchor" aria-label="anchor" href="#changes-development-version"></a></h3>
+<ul><li>All the CSV files are named with dates in the format <code>YYYYMMDD</code>: <code><a href="../reference/wisp_get_reflectance_data.html">wisp_get_reflectance_data()</a></code> now writes <code>reflectance_data_20240801.csv</code> instead of <code>reflectance_data_2024-08-01.csv</code>.</li>
+<li>
+<code>time_from</code> and <code>time_to</code> must be in the format <code>"YYYY-MM-DDTHH:MM"</code>; <code>station</code>, <code>userid</code> and <code>pwd</code> are checked before the API request.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.0" id="wispdata-100">WISP.data 1.0.0<a class="anchor" aria-label="anchor" href="#wispdata-100"></a></h2><p class="text-muted">CRAN release: 2026-09-29</p>
 <ul><li>Initial release to CRAN.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

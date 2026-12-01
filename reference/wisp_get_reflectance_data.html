@@ -25,7 +25,7 @@ parameters natively computed by the WISPstation, including: TSM
 
     <a class="navbar-brand me-2" href="../index.html">WISP.data</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,17 +89,21 @@ is "1.0".</p></dd>
 
 
 <dt id="arg-time-from">time_from<a class="anchor" aria-label="anchor" href="#arg-time-from"></a></dt>
-<dd><p>A <code>character</code>. It is the date and time from which the data
-is requested.</p></dd>
+<dd><p>A <code>character</code>. It is the date and time (UTC) from which
+the data is requested, in the format <code>"YYYY-MM-DDTHH:MM"</code>.</p></dd>
 
 
 <dt id="arg-time-to">time_to<a class="anchor" aria-label="anchor" href="#arg-time-to"></a></dt>
-<dd><p>A <code>character</code>. It is the date and time to which the data
-is requested.</p></dd>
+<dd><p>A <code>character</code>. It is the date and time (UTC) to which the
+data is requested, in the format <code>"YYYY-MM-DDTHH:MM"</code>.</p></dd>
 
 
 <dt id="arg-station">station<a class="anchor" aria-label="anchor" href="#arg-station"></a></dt>
-<dd><p>A <code>character</code>. It is the name of the station.</p></dd>
+<dd><p>A <code>character</code> vector with the name of the station, e.g.
+<code>"WISPstation012"</code>. Several stations can be requested at once, e.g.
+<code>c("WISPstation012", "WISPstation013")</code> when the ID of a WISPstation
+changed over time: the data of all the stations are combined in a single
+result (the column <code>instrument.name</code> identifies the station).</p></dd>
 
 
 <dt id="arg-userid">userid<a class="anchor" aria-label="anchor" href="#arg-userid"></a></dt>
@@ -111,7 +115,9 @@ is requested.</p></dd>
 
 
 <dt id="arg-save-csv">save_csv<a class="anchor" aria-label="anchor" href="#arg-save-csv"></a></dt>
-<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data.</p></dd>
+<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function saves the reflectance data
+in a CSV file named <code>&lt;prefix&gt;_YYYYMMDD.csv</code> (or <code>&lt;prefix&gt;_YYYYMMDD_YYYYMMDD.csv</code>
+when the data cover more than one day). No file is written if there are no data.</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>

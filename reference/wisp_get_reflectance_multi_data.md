@@ -31,16 +31,21 @@ wisp_get_reflectance_multi_data(
 
 - time_from:
 
-  A `character`. It is the date and time from which the data is
-  requested.
+  A `character`. It is the date and time (UTC) from which the data is
+  requested, in the format `"YYYY-MM-DDTHH:MM"`.
 
 - time_to:
 
-  A `character`. It is the date and time to which the data is requested.
+  A `character`. It is the date and time (UTC) to which the data is
+  requested, in the format `"YYYY-MM-DDTHH:MM"`.
 
 - station:
 
-  A `character`. It is the name of the station.
+  A `character` vector with the name of the station, e.g.
+  `"WISPstation012"`. Several stations can be requested at once, e.g.
+  `c("WISPstation012", "WISPstation013")` when the ID of a WISPstation
+  changed over time: the data of all the stations are combined in a
+  single result (the column `instrument.name` identifies the station).
 
 - userid:
 
@@ -52,7 +57,10 @@ wisp_get_reflectance_multi_data(
 
 - save_csv:
 
-  A `logical`. If `TRUE`, the function saves the reflectance data.
+  A `logical`. If `TRUE`, the function saves the reflectance data in a
+  CSV file named `<prefix>_YYYYMMDD.csv` (or
+  `<prefix>_YYYYMMDD_YYYYMMDD.csv` when the data cover more than one
+  day). No file is written if there are no data.
 
 - out_dir:
 
@@ -86,6 +94,16 @@ reflect_data <- wisp_get_reflectance_multi_data(
   userid = userid,
   pwd = pwd,
   save_csv = FALSE
+)
+
+# two stations (e.g. a WISPstation that changed its ID) in one request
+reflect_data <- wisp_get_reflectance_multi_data(
+  time_from = "2024-04-08T09:00",
+  time_to   = "2024-10-10T14:00",
+  station   = c("WISPstation012", "WISPstation013"),
+  userid    = userid,
+  pwd       = pwd,
+  save_csv  = FALSE
 )
 
 # NA data on 2024-09-01
