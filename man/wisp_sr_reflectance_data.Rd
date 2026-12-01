@@ -46,7 +46,9 @@ using Gons et al. (2002) algorithm (NIR ~740 nm). Default is \code{TRUE}.}
 Difference Chlorophyll Index algorithm by Mishra and Mishra (2012). Default is \code{TRUE}.}
 
 \item{calc_mishra}{A \code{logical}. If \code{TRUE}, the function calculates chlorophyll
-using Mishra and Mishra (2012) algorithm. Default is \code{TRUE}.}
+using Mishra and Mishra (2012) algorithm. NDCI is computed internally even
+if \code{calc_NDCI = FALSE} (in that case the NDCI column is not added).
+Default is \code{TRUE}.}
 
 \item{calc_dom_wave}{A \code{logical}. If \code{TRUE}, the function calculates the hue
 angle and the dominant wavelength (van der Woerd and Wernand, 2015, 2018).
@@ -66,7 +68,9 @@ standard deviation. 0-1.5 indicate an excellent fit with the OWT reference.
 Values above 3 suggest that the spectral signature is an outlier or deviates
 significantly from the typical range of that class. Default is \code{TRUE}.}
 
-\item{save_csv}{A \code{logical}. If \code{TRUE}, the function saves the reflectance data.}
+\item{save_csv}{A \code{logical}. If \code{TRUE}, the function saves the reflectance data
+in a CSV file named \verb{<prefix>_YYYYMMDD.csv} (or \verb{<prefix>_YYYYMMDD_YYYYMMDD.csv}
+when the data cover more than one day). No file is written if there are no data.}
 
 \item{out_dir}{A \code{character}. The directory where the CSV file will be saved.
 Default is \code{NULL}, which saves to a temporary directory (\code{tempdir()}) if \code{save_csv = TRUE}.}

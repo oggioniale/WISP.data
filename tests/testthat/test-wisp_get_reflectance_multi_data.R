@@ -67,3 +67,41 @@ test_that("combines multi-day data correctly even with missing days", {
     expect_contains(as.character(unique_dates), "2024-08-01")
   })
 })
+
+# Test: several stations in a single request
+test_that("accepts several stations", {
+  skip_on_cran()
+
+  with_mock_dir("mock_two_stations", {
+    res <- suppressWarnings(suppressMessages(
+      wisp_get_reflectance_multi_data(
+        time_from = "2024-08-01T09:00",
+        time_to   = "2024-08-01T14:00",
+        station   = c("WISPstation012", "WISPstation013"),
+        userid    = "dummy",
+        pwd       = "dummy"
+      )
+    ))
+    expect_setequal(unique(res$instrument.name), c("WISPstation012", "WISPstation013"))
+    expect_equal(nrow(res), 20)
+  })
+})
+
+# Test: input validation
+test_that("invalid time arguments raise informative errors", {
+  # time missing
+  expect_error(
+    wisp_get_reflectance_multi_data(time_from = "2024-08-01", time_to = "2024-08-02T14:00"),
+    "time_from"
+  )
+  # end date before start date
+  expect_error(
+    wisp_get_reflectance_multi_data(time_from = "2024-08-05T09:00", time_to = "2024-08-02T14:00"),
+    "earlier"
+  )
+  # end time not later than start time
+  expect_error(
+    wisp_get_reflectance_multi_data(time_from = "2024-08-01T14:00", time_to = "2024-08-02T09:00"),
+    "later"
+  )
+})

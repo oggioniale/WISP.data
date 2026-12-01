@@ -11,14 +11,20 @@
 #' (Gons et al., 1998), and cpc (Simis, 2006).
 #' @param version A `character`. It is the version of the API data. Default
 #' is "1.0".
-#' @param time_from A `character`. It is the date and time from which the data
-#' is requested.
-#' @param time_to A `character`. It is the date and time to which the data
-#' is requested.
-#' @param station A `character`. It is the name of the station.
+#' @param time_from A `character`. It is the date and time (UTC) from which
+#' the data is requested, in the format `"YYYY-MM-DDTHH:MM"`.
+#' @param time_to A `character`. It is the date and time (UTC) to which the
+#' data is requested, in the format `"YYYY-MM-DDTHH:MM"`.
+#' @param station A `character` vector with the name of the station, e.g.
+#' `"WISPstation012"`. Several stations can be requested at once, e.g.
+#' `c("WISPstation012", "WISPstation013")` when the ID of a WISPstation
+#' changed over time: the data of all the stations are combined in a single
+#' result (the column `instrument.name` identifies the station).
 #' @param userid A `character`. It is the userid to access to the data service.
 #' @param pwd A `character`. It is the password to access to the data service.
-#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data.
+#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data
+#' in a CSV file named `<prefix>_YYYYMMDD.csv` (or `<prefix>_YYYYMMDD_YYYYMMDD.csv`
+#' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
 #' @return A `tibble` with measurement id, measurement date, instrument name,
@@ -92,121 +98,301 @@ wisp_get_reflectance_data <- function(
     save_csv  = FALSE,
     out_dir   = NULL
 ) {
+  .wisp_check_datetime(time_from, "time_from")
+  .wisp_check_datetime(time_to, "time_to")
+
   # check if the date is different
-  start_date <- substr(time_from, start = 0, stop = 10)
-  end_date <-  substr(time_to, start = 0, stop = 10)
-  if (start_date == end_date) {
-    # data request
-    response <- httr2::request("https://wispcloud.waterinsight.nl/api/query") |> 
-      httr2::req_url_query(
-        SERVICE = "data",
-        VERSION = version,
-        REQUEST = "GetData",
-        INSTRUMENT = station,
-        TIME = paste(time_from, time_to, sep = ","),
-        INCLUDE = "measurement.id,measurement.date,instrument.name,measurement.latitude,measurement.longitude,level2.quality,ed.selected,lu.selected,ld.selected,waterquality.tsm,waterquality.chla,waterquality.kd,waterquality.cpc,level2.reflectance"
-      ) |> 
-      httr2::req_auth_basic(userid, pwd) |>
-      httr2::req_perform(verbosity = 3)
-    
-    # the data is in Content-Type: text/plain format
-    spectral_data <- httr2::resp_body_string(response, encoding = "UTF-8")
-    
-    df <- read.table(text = spectral_data, sep = "\t", header = TRUE, stringsAsFactors = FALSE)
-    df$level2.reflectance <- gsub("\\[|\\]", "", df$level2.reflectance)
-    df$level2.reflectance <- strsplit(df$level2.reflectance, ",")
-    
-    if (df$measurement.id[2] == "-1" ||
-        all(df$level2.reflectance[-1] %in% c("None", NA))
-    ) {
-      # check if the exist data for other station in the same data provided
-      response_no_station <- httr2::request("https://wispcloud.waterinsight.nl/api/query") |> 
-        httr2::req_url_query(
-          SERVICE = "data",
-          VERSION = version,
-          REQUEST = "GetData",
-          TIME = paste(time_from, time_to, sep = ","),
-          INCLUDE = "measurement.id,measurement.date,instrument.name,measurement.latitude,measurement.longitude,level2.quality,ed.selected,lu.selected,ld.selected,waterquality.tsm,waterquality.chla,waterquality.kd,waterquality.cpc,level2.reflectance"
-        ) |> 
-        httr2::req_auth_basic(userid, pwd) |>
-        httr2::req_perform(verbosity = 3)
-      
-      # the data is in Content-Type: text/plain format
-      spectral_data_no_station <- httr2::resp_body_string(response_no_station, encoding = "UTF-8")
-      
-      df_no_station <- read.table(text = spectral_data_no_station, sep = "\t", header = TRUE, stringsAsFactors = FALSE)
-      df_no_station$level2.reflectance <- gsub("\\[|\\]", "", df_no_station$level2.reflectance)
-      df_no_station$level2.reflectance <- strsplit(df_no_station$level2.reflectance, ",")
-      
-      if (df_no_station$measurement.id[2] == "-1" ||
-          all(df$level2.reflectance[-1] %in% c("None", NA))
-      ) {
-        reflectance_data_tbl <- NULL
-        message(
-          "\n----\nThank you for your request, but the instrument does not acquire data on ",
-          start_date,
-          ".\nIf you requested data for more than one date, only the data for ", start_date, " will be missing in the result.\n",
-          "If you requested data for only one date, your result will be empty.",
-          "\n----\n"
-        )
-      } else {
-        reflectance_data_tbl <- NULL
-        new_station <- df_no_station$instrument.name[2]
-        message(paste0(
-          "\n----\nThank you for your request. Data for the requested station is not available, but we know there is data for the same date from this station: ",
-          new_station,
-          ".\n",
-          "Maybe you're interested in these?\n\nResubmit the request by entering this value ",
-          new_station,
-          " in the 'station' parameter.\n----\n"
-        ))
-      }
-    } else {
-      reflectance_data_tbl <- tibble::as_tibble(df) |>
-        dplyr::slice(-1) |>
-        tidyr::unnest_wider(col = level2.reflectance, names_sep = "_") |>
-        dplyr::mutate(
-          dplyr::across(
-            dplyr::starts_with("level2.reflectance_"),
-            ~ {
-              val <- as.numeric(ifelse(.x == "None" | .x == "", NA, .x))
-              suppressWarnings(units::set_units(val, "1/sr"))
-            }
-          ),
-          dplyr::across(
-            dplyr::starts_with("waterquality."), 
-            ~ as.numeric(ifelse(.x == "None" | .x == "", NA, as.character(.x)))
-          ),
-          measurement.date = lubridate::as_datetime(measurement.date),
-          measurement.latitude = units::set_units(as.numeric(measurement.latitude), degree),
-          measurement.longitude = units::set_units(as.numeric(measurement.longitude), degree),
-          waterquality.tsm = units::set_units(waterquality.tsm, "g/m3"),
-          waterquality.chla = units::set_units(waterquality.chla, "mg/m3"),
-          waterquality.kd = units::set_units(waterquality.kd, "1/m"),
-          waterquality.cpc = units::set_units(waterquality.cpc, "mg/m3"),
-          level2.quality = as.character(level2.quality)
-        ) |>
-        dplyr::rename_with(
-          ~ stringr::str_c("nm_", 350:900),
-          dplyr::starts_with("level2.reflectance_")
-        )
-    }
-    # create output csv file
-    if (save_csv) {
-      target_dir <- if (is.null(out_dir)) tempdir() else out_dir
-      dates <- if (identical(start_date, end_date)) start_date else paste0(start_date, "_", end_date)
-      if (!dir.exists(target_dir)) {
-        dir.create(target_dir, recursive = TRUE)
-      }
-      file <- file.path(target_dir, paste0("reflectance_data_", dates, ".csv"))
-      readr::write_csv(x = reflectance_data_tbl, file = file)
-    }
-  } else {
-    reflectance_data_tbl <- NULL
+  start_date <- substr(time_from, start = 1, stop = 10)
+  end_date   <- substr(time_to, start = 1, stop = 10)
+  if (!identical(start_date, end_date)) {
     message("\n----\nPlease check the 'time_from' and 'time_to' parameters.\n\nThe two dates are not consistent.\n\nThe dates must be equal. \n\nTo use multiple dates use function: wisp_get_reflectance_multi_data()\n----\n")
+    return(NULL)
   }
+  .wisp_check_stations(station)
+  .wisp_check_string(userid, "userid")
+  .wisp_check_string(pwd, "pwd")
+
+  # data request (one request for each station)
+  queries <- lapply(station, function(st) {
+    .wisp_query(version, time_from, time_to, st, userid, pwd)
+  })
+  valid_list <- lapply(queries, function(q) .wisp_valid_rows(q$data))
+  has_data <- vapply(valid_list, any, logical(1))
+
+  if (!any(has_data)) {
+    # check if there are data from other stations on the same date
+    query_no_station <- .wisp_query(version, time_from, time_to, NULL, userid, pwd)
+    df_no_station <- query_no_station$data
+    valid_no_station <- .wisp_valid_rows(df_no_station)
+    other_stations <- unique(
+      df_no_station$instrument.name[valid_no_station & !(df_no_station$instrument.name %in% station)]
+    )
+
+    if (length(other_stations) == 0) {
+      message(
+        "\n----\nThank you for your request, but the instrument does not acquire data on ",
+        start_date,
+        ".\nIf you requested data for more than one date, only the data for ", start_date, " will be missing in the result.\n",
+        "If you requested data for only one date, your result will be empty.",
+        "\n----\n"
+      )
+    } else {
+      message(paste0(
+        "\n----\nThank you for your request. Data for the requested station is not available, but we know there is data for the same date from this station: ",
+        paste(other_stations, collapse = ", "),
+        ".\n",
+        "Maybe you're interested in these?\n\nResubmit the request by entering this value ",
+        paste(other_stations, collapse = " or "),
+        " in the 'station' parameter.\n----\n"
+      ))
+    }
+    if (save_csv) {
+      message("No data available: the CSV file has not been written.")
+    }
+    return(NULL)
+  }
+
+  # only the stations with data on this date are kept
+  queries <- queries[has_data]
+  valid_list <- valid_list[has_data]
+
+  wavelengths_list <- lapply(seq_along(queries), function(i) {
+    .wisp_wavelengths(
+      units_label = queries[[i]]$reflectance_units,
+      n_bands     = max(lengths(queries[[i]]$data$level2.reflectance[valid_list[[i]]]))
+    )
+  })
+  wavelengths <- wavelengths_list[[1]]
+  if (!all(vapply(wavelengths_list, identical, logical(1), wavelengths))) {
+    stop(
+      "The stations ", paste(station, collapse = ", "),
+      " provide reflectance data at different wavelengths: request them separately.",
+      call. = FALSE
+    )
+  }
+
+  df <- dplyr::bind_rows(lapply(queries, function(q) q$data))
+
+  reflectance_data_tbl <- tibble::as_tibble(df) |>
+    tidyr::unnest_wider(col = level2.reflectance, names_sep = "_") |>
+    dplyr::mutate(
+      dplyr::across(
+        dplyr::starts_with("level2.reflectance_"),
+        ~ {
+          val <- as.numeric(ifelse(.x == "None" | .x == "", NA, .x))
+          suppressWarnings(units::set_units(val, "1/sr"))
+        }
+      ),
+      dplyr::across(
+        dplyr::starts_with("waterquality."),
+        ~ as.numeric(ifelse(.x == "None" | .x == "", NA, as.character(.x)))
+      ),
+      measurement.date = lubridate::as_datetime(measurement.date),
+      measurement.latitude = units::set_units(as.numeric(measurement.latitude), degree),
+      measurement.longitude = units::set_units(as.numeric(measurement.longitude), degree),
+      waterquality.tsm = units::set_units(waterquality.tsm, "g/m3"),
+      waterquality.chla = units::set_units(waterquality.chla, "mg/m3"),
+      waterquality.kd = units::set_units(waterquality.kd, "1/m"),
+      waterquality.cpc = units::set_units(waterquality.cpc, "mg/m3"),
+      level2.quality = as.character(level2.quality)
+    ) |>
+    dplyr::rename_with(
+      ~ paste0("nm_", wavelengths),
+      dplyr::starts_with("level2.reflectance_")
+    ) |>
+    dplyr::arrange(measurement.date)
+
+  # create output csv file
+  if (save_csv) {
+    .wisp_write_csv(
+      data    = reflectance_data_tbl,
+      out_dir = out_dir,
+      prefix  = "reflectance_data",
+      dates   = c(start_date, end_date)
+    )
+  }
+
   # output
   return(reflectance_data_tbl)
+}
+
+# Internal helpers --------------------------------------------------------------
+
+#' URL of the WISPcloud API
+#' @noRd
+.wisp_api_url <- "https://wispcloud.waterinsight.nl/api/query"
+
+#' Fields requested to the WISPcloud API
+#' @noRd
+.wisp_api_include <- paste(
+  c(
+    "measurement.id", "measurement.date", "instrument.name",
+    "measurement.latitude", "measurement.longitude", "level2.quality",
+    "ed.selected", "lu.selected", "ld.selected", "waterquality.tsm",
+    "waterquality.chla", "waterquality.kd", "waterquality.cpc",
+    "level2.reflectance"
+  ),
+  collapse = ","
+)
+
+#' Perform a GetData request to the WISPcloud API
+#' @param version,time_from,time_to,station,userid,pwd See
+#'   `wisp_get_reflectance_data()`. If `station` is `NULL` the request is
+#'   made for all the stations available to the user.
+#' @return A `list` with `data` (a `data.frame` with one row per measurement,
+#'   without the units row, and `level2.reflectance` split into a list
+#'   column) and `reflectance_units` (the units label of the reflectance
+#'   column, e.g. `"[1/sr for wavelength [350..900] in 1nm steps]"`).
+#' @noRd
+.wisp_query <- function(version, time_from, time_to, station, userid, pwd) {
+  response <- httr2::request(.wisp_api_url) |>
+    httr2::req_url_query(
+      SERVICE = "data",
+      VERSION = version,
+      REQUEST = "GetData",
+      INSTRUMENT = station,
+      TIME = paste(time_from, time_to, sep = ","),
+      INCLUDE = .wisp_api_include
+    ) |>
+    httr2::req_auth_basic(userid, pwd) |>
+    httr2::req_perform()
+
+  # the data is in Content-Type: text/plain format
+  spectral_data <- httr2::resp_body_string(response, encoding = "UTF-8")
+  df <- read.table(text = spectral_data, sep = "\t", header = TRUE, stringsAsFactors = FALSE)
+
+  # the first row contains the units of measurement
+  reflectance_units <- if (nrow(df) >= 1) as.character(df$level2.reflectance[1]) else NA_character_
+  df <- df[-1, , drop = FALSE]
+  rownames(df) <- NULL
+
+  df$level2.reflectance <- strsplit(gsub("\\[|\\]", "", df$level2.reflectance), ",")
+  list(data = df, reflectance_units = reflectance_units)
+}
+
+#' Identify the measurements that contain a reflectance spectrum
+#' @param df A `data.frame` as returned in `data` by `.wisp_query()`.
+#' @return A `logical` vector, one value per row of `df`.
+#' @noRd
+.wisp_valid_rows <- function(df) {
+  if (is.null(df) || nrow(df) == 0) return(logical(0))
+  id_ok <- !is.na(df$measurement.id) & as.character(df$measurement.id) != "-1"
+  refl_ok <- vapply(
+    df$level2.reflectance,
+    function(x) length(x) > 1 || (length(x) == 1 && !is.na(x) && !(x %in% c("None", ""))),
+    logical(1)
+  )
+  id_ok & refl_ok
+}
+
+#' Wavelengths of the reflectance spectrum
+#' @param units_label A `character`. The units label of the reflectance
+#'   column returned by the API, e.g.
+#'   `"[1/sr for wavelength [350..900] in 1nm steps]"`.
+#' @param n_bands An `integer`. The number of reflectance values per spectrum.
+#' @return A `numeric` vector of wavelengths (nm). If the label cannot be
+#'   parsed, the WISPstation default 350-900 nm (1 nm step) is used.
+#' @noRd
+.wisp_wavelengths <- function(units_label, n_bands) {
+  wavelengths <- 350:900
+  if (length(units_label) == 1 && !is.na(units_label)) {
+    m <- regmatches(
+      units_label,
+      regexec("\\[(\\d+)\\.\\.(\\d+)\\]\\s*in\\s*(\\d+)\\s*nm", units_label)
+    )[[1]]
+    if (length(m) == 4) {
+      wavelengths <- seq(as.numeric(m[2]), as.numeric(m[3]), by = as.numeric(m[4]))
+    }
+  }
+  if (length(wavelengths) != n_bands) {
+    stop(
+      "The number of reflectance values returned by the API (", n_bands,
+      ") does not match the expected wavelengths (", min(wavelengths), "-",
+      max(wavelengths), " nm, ", length(wavelengths), " bands).",
+      call. = FALSE
+    )
+  }
+  wavelengths
+}
+
+#' Check a date-time argument
+#' @param x The value to check.
+#' @param arg A `character`. The argument name used in the error message.
+#' @return `x`, invisibly. Raises an error if `x` is not a single string in
+#'   the format `"YYYY-MM-DDTHH:MM"` (seconds are optional) or is not a
+#'   valid date-time.
+#' @noRd
+.wisp_check_datetime <- function(x, arg) {
+  ok <- is.character(x) && length(x) == 1 && !is.na(x) &&
+    grepl("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?$", x)
+  if (ok) {
+    fmt <- if (nchar(x) == 16) "%Y-%m-%dT%H:%M" else "%Y-%m-%dT%H:%M:%S"
+    ok <- !is.na(as.POSIXct(x, format = fmt, tz = "UTC"))
+  }
+  if (!ok) {
+    stop(
+      "'", arg, "' must be a single valid date-time string in the format ",
+      "'YYYY-MM-DDTHH:MM' (e.g. '2024-08-01T09:00').",
+      call. = FALSE
+    )
+  }
+  invisible(x)
+}
+
+#' Check a non-empty string argument
+#' @param x The value to check.
+#' @param arg A `character`. The argument name used in the error message.
+#' @return `x`, invisibly. Raises an error if `x` is not a single non-empty string.
+#' @noRd
+.wisp_check_string <- function(x, arg) {
+  if (!is.character(x) || length(x) != 1 || is.na(x) || !nzchar(x)) {
+    stop("'", arg, "' must be a single non-empty character string.", call. = FALSE)
+  }
+  invisible(x)
+}
+
+#' Check the station argument
+#' @param x The value to check.
+#' @return `x`, invisibly. Raises an error if `x` is not a character vector
+#'   of unique, non-empty station names.
+#' @noRd
+.wisp_check_stations <- function(x) {
+  if (!is.character(x) || length(x) == 0 || anyNA(x) || !all(nzchar(x))) {
+    stop(
+      "'station' must be a non-empty character vector of station names ",
+      "(e.g. \"WISPstation012\" or c(\"WISPstation012\", \"WISPstation013\")).",
+      call. = FALSE
+    )
+  }
+  if (anyDuplicated(x)) {
+    stop("'station' contains duplicated station names.", call. = FALSE)
+  }
+  invisible(x)
+}
+
+#' Write a CSV file with a consistent naming scheme
+#' @param data A `tibble` to write.
+#' @param out_dir A `character` or `NULL` (`tempdir()` is used).
+#' @param prefix A `character`. The file name prefix, e.g. `"reflectance_data_qc"`.
+#' @param dates A vector coercible to `Date`. The file name contains the first
+#'   and the last date in the format `YYYYMMDD` (only one if they are equal).
+#' @return The path of the written file (invisibly), or `NULL` if `data` is empty.
+#' @noRd
+.wisp_write_csv <- function(data, out_dir, prefix, dates) {
+  if (is.null(data) || nrow(data) == 0) {
+    message("No data available: the CSV file has not been written.")
+    return(invisible(NULL))
+  }
+  target_dir <- if (is.null(out_dir)) tempdir() else out_dir
+  if (!dir.exists(target_dir)) {
+    dir.create(target_dir, recursive = TRUE)
+  }
+  dates <- as.Date(substr(as.character(dates), 1, 10))
+  dates <- format(range(dates, na.rm = TRUE), "%Y%m%d")
+  label <- if (identical(dates[1], dates[2])) dates[1] else paste0(dates[1], "_", dates[2])
+  file <- file.path(target_dir, paste0(prefix, "_", label, ".csv"))
+  readr::write_csv(x = data, file = file)
+  invisible(file)
 }
 
 #' Get data of reflectance (level2) from WISPstation for multiple dates
@@ -218,14 +404,20 @@ wisp_get_reflectance_data <- function(
 #' all retrieved data into a single, coherent tibble.
 #' @param version A `character`. It is the version of the API data. Default
 #' is "1.0"
-#' @param time_from A `character`. It is the date and time from which the data
-#' is requested.
-#' @param time_to A `character`. It is the date and time to which the data
-#' is requested.
-#' @param station A `character`. It is the name of the station.
+#' @param time_from A `character`. It is the date and time (UTC) from which
+#' the data is requested, in the format `"YYYY-MM-DDTHH:MM"`.
+#' @param time_to A `character`. It is the date and time (UTC) to which the
+#' data is requested, in the format `"YYYY-MM-DDTHH:MM"`.
+#' @param station A `character` vector with the name of the station, e.g.
+#' `"WISPstation012"`. Several stations can be requested at once, e.g.
+#' `c("WISPstation012", "WISPstation013")` when the ID of a WISPstation
+#' changed over time: the data of all the stations are combined in a single
+#' result (the column `instrument.name` identifies the station).
 #' @param userid A `character`. It is the userid to access to the data service.
 #' @param pwd A `character`. It is the password to access to the data service.
-#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data.
+#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data
+#' in a CSV file named `<prefix>_YYYYMMDD.csv` (or `<prefix>_YYYYMMDD_YYYYMMDD.csv`
+#' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
 #' @return A `tibble` with measurement id, measurement date, instrument name,
@@ -247,6 +439,16 @@ wisp_get_reflectance_data <- function(
 #'   userid = userid,
 #'   pwd = pwd,
 #'   save_csv = FALSE
+#' )
+#' 
+#' # two stations (e.g. a WISPstation that changed its ID) in one request
+#' reflect_data <- wisp_get_reflectance_multi_data(
+#'   time_from = "2024-04-08T09:00",
+#'   time_to   = "2024-10-10T14:00",
+#'   station   = c("WISPstation012", "WISPstation013"),
+#'   userid    = userid,
+#'   pwd       = pwd,
+#'   save_csv  = FALSE
 #' )
 #' 
 #' # NA data on 2024-09-01
@@ -271,15 +473,28 @@ wisp_get_reflectance_multi_data <- function(
     save_csv  = FALSE,
     out_dir   = NULL
 ) {
-  
+  .wisp_check_datetime(time_from, "time_from")
+  .wisp_check_datetime(time_to, "time_to")
+
   from_time <- sub(".*T", "", time_from)
   to_time   <- sub(".*T", "", time_to)
-  dates <- seq.Date(
-    from = as.Date(time_from),
-    to   = as.Date(time_to),
-    by   = "day"
-  )
-  
+  date_from <- as.Date(substr(time_from, 1, 10))
+  date_to   <- as.Date(substr(time_to, 1, 10))
+
+  if (date_to < date_from) {
+    stop("'time_to' must not be earlier than 'time_from'.", call. = FALSE)
+  }
+  # the same time window is requested for each day
+  if (.wisp_minutes(to_time) <= .wisp_minutes(from_time)) {
+    stop(
+      "The time of 'time_to' (", to_time, ") must be later than the time of ",
+      "'time_from' (", from_time, "): the same time window is requested for each day.",
+      call. = FALSE
+    )
+  }
+
+  dates <- seq.Date(from = date_from, to = date_to, by = "day")
+
   # skip dates with no data
   daily_list <- lapply(dates, function(date) {
     this_from <- paste0(date, "T", from_time)
@@ -298,34 +513,41 @@ wisp_get_reflectance_multi_data <- function(
       message(sprintf(
         "\n----\nSkipping %s: %s\n----\n",
         as.character(date),
-        e$message
+        conditionMessage(e)
       ))
       return(NULL)
     })
   })
-  
+
   # combine only successful results
   data_multiDates <- dplyr::bind_rows(daily_list)
-  
+
   # remove column "X"
   if ("X" %in% colnames(data_multiDates)) {
     data_multiDates <- dplyr::select(data_multiDates, -X)
   }
-  
+
   # create output csv file
   if (save_csv) {
-    target_dir <- if (is.null(out_dir)) tempdir() else out_dir
-    date_from  <- format(as.Date(time_from), "%Y%m%d")
-    date_to    <- format(as.Date(time_to),   "%Y%m%d")
-    dates_str  <- if (identical(date_from, date_to)) date_from else paste0(date_from, "_", date_to)
-    
-    if (!dir.exists(target_dir)) dir.create(target_dir, recursive = TRUE)
-    file_path <- file.path(target_dir, paste0("reflectance_data_", dates_str, ".csv"))
-    readr::write_csv(x = data_multiDates, file = file_path)
+    .wisp_write_csv(
+      data    = data_multiDates,
+      out_dir = out_dir,
+      prefix  = "reflectance_data",
+      dates   = c(date_from, date_to)
+    )
   }
-  
+
   # output
   return(data_multiDates)
+}
+
+#' Minutes since midnight of a time string
+#' @param x A `character` in the format `"HH:MM"` or `"HH:MM:SS"`.
+#' @return A `numeric` value (minutes since midnight).
+#' @noRd
+.wisp_minutes <- function(x) {
+  parts <- as.numeric(strsplit(x, ":", fixed = TRUE)[[1]])
+  parts[1] * 60 + parts[2] + if (length(parts) > 2) parts[3] / 60 else 0
 }
 
 #' Quality Control (QC) for WISPstation reflectance data
@@ -346,8 +568,10 @@ wisp_get_reflectance_multi_data <- function(
 #' @param qa_threshold A `decimal`. Minimum threshold for Quality Assurance (QA).
 #' We recommend setting this parameter to: 0.5 (default). 
 #' To make QC more stringent, raise the threshold.
-#' @param qwip_threshold A `decimal`. Maximum threshold for Quality Water Index Polynomial (QWIP).
-#' We recommend setting this parameter to: 0.2 (default). 
+#' @param qwip_threshold A `decimal`. Maximum threshold for the absolute value
+#' of the Quality Water Index Polynomial (QWIP) score: spectral signatures with
+#' |QWIP| > `qwip_threshold` are removed. We recommend setting this parameter
+#' to: 0.2 (default). 
 #' To make QC more stringent, decrease the threshold.
 #' @param calc_scatt A `logical`. If `TRUE`, the function calculates the 
 #' peak due to phytoplankton scattering (690-710 nm) and the ratio of the latter 
@@ -365,7 +589,9 @@ wisp_get_reflectance_multi_data <- function(
 #' @param calc_NDCI A `logical`. If `TRUE`, the function calculates The Normalised
 #' Difference Chlorophyll Index algorithm by Mishra and Mishra (2012). Default is `TRUE`.
 #' @param calc_mishra A `logical`. If `TRUE`, the function calculates chlorophyll 
-#' using Mishra and Mishra (2012) algorithm. Default is `TRUE`.
+#' using Mishra and Mishra (2012) algorithm. NDCI is computed internally even
+#' if `calc_NDCI = FALSE` (in that case the NDCI column is not added).
+#' Default is `TRUE`.
 #' @param calc_dom_wave A `logical`. If `TRUE`, the function calculates the hue 
 #' angle and the dominant wavelength (van der Woerd and Wernand, 2015, 2018). 
 #' Default is `TRUE`.
@@ -382,7 +608,9 @@ wisp_get_reflectance_multi_data <- function(
 #' standard deviation. 0-1.5 indicate an excellent fit with the OWT reference. 
 #' Values above 3 suggest that the spectral signature is an outlier or deviates 
 #' significantly from the typical range of that class. Default is `TRUE`.
-#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data.
+#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data
+#' in a CSV file named `<prefix>_YYYYMMDD.csv` (or `<prefix>_YYYYMMDD_YYYYMMDD.csv`
+#' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
 #' @return A `tibble` with the spectral signatures that have passed QC operation 
@@ -437,78 +665,72 @@ wisp_qc_reflectance_data <- function(
     calc_NDCI      = TRUE,
     calc_mishra    = TRUE,
     calc_dom_wave  = TRUE,
-    calc_OWT       = TRUE, 
+    calc_OWT       = TRUE,
     save_csv       = FALSE,
     out_dir        = NULL
 ) {
+  if (is.null(data) || nrow(data) == 0) {
+    message("\n----\nThe dataset is empty: there are no spectral signatures to check.\n----\n")
+    return(NULL)
+  }
   initial_nrow <- nrow(data)
-  removed_rows <- data.frame(measurement.date = data$measurement.date, reason = "")
-  
-  # QC1 -> Removal lines with negative values below 845 nm
-  columns_nm_below_845 <- grep("^nm_([0-7][0-9]{2}|8[0-3][0-9]|84[0-4])", colnames(data), value = TRUE)
-  data[columns_nm_below_845] <- lapply(data[columns_nm_below_845], as.numeric)
-  removed_QC1 <- data[rowSums(data[columns_nm_below_845] < 0, na.rm = TRUE) > 0, ]
-  removed_rows$reason[data$measurement.date %in% removed_QC1$measurement.date] <- " QC1"
-  
-  # QC2 -> Removal lines with outliers in the NIR (840 nm > 700 nm)
-  data$nm_700 <- as.numeric(data$nm_700)
-  data$nm_840 <- as.numeric(data$nm_840)
-  removed_QC2 <- data[data$nm_840 > data$nm_700, ]
-  removed_rows$reason[data$measurement.date %in% removed_QC2$measurement.date] <- 
-    paste(removed_rows$reason[data$measurement.date %in% removed_QC2$measurement.date], "QC2", sep = " ")
-  
-  # QC3 -> Removal lines with maximum peak greater than "maxPeak"
+
+  # Reasons of removal, one element per spectral signature (row of data).
+  # Rows are always identified by their position, never by measurement.date.
+  reasons <- rep("", initial_nrow)
+  add_reason <- function(reasons, flag, code) {
+    idx <- which(flag %in% TRUE)
+    reasons[idx] <- trimws(paste(reasons[idx], code))
+    reasons
+  }
+
+  # Spectral columns as numeric values
   columns_nm <- grep("^nm_", colnames(data), value = TRUE)
   data[columns_nm] <- lapply(data[columns_nm], as.numeric)
-  removed_QC3 <- data[apply(data[columns_nm], 1, max) > maxPeak, ]
-  removed_rows$reason[data$measurement.date %in% removed_QC3$measurement.date] <- 
-    paste(removed_rows$reason[data$measurement.date %in% removed_QC3$measurement.date], "QC3", sep = " ")
-  
+  spec_waves <- as.numeric(sub("nm_", "", columns_nm))
+  spec <- as.matrix(as.data.frame(data[columns_nm]))
+  colnames(spec) <- columns_nm
+  band <- function(w) if (paste0("nm_", w) %in% columns_nm) spec[, paste0("nm_", w)] else rep(NA_real_, initial_nrow)
+
+  # QC1 -> Removal lines with negative values below 845 nm
+  columns_nm_below_845 <- columns_nm[spec_waves < 845]
+  flag_QC1 <- rowSums(spec[, columns_nm_below_845, drop = FALSE] < 0, na.rm = TRUE) > 0
+  reasons <- add_reason(reasons, flag_QC1, "QC1")
+
+  # QC2 -> Removal lines with outliers in the NIR (840 nm > 700 nm)
+  flag_QC2 <- band(840) > band(700)
+  reasons <- add_reason(reasons, flag_QC2, "QC2")
+
+  # QC3 -> Removal lines with maximum peak greater than "maxPeak"
+  max_peak <- do.call(pmax, c(unname(as.data.frame(spec)), na.rm = TRUE))
+  flag_QC3 <- max_peak > maxPeak
+  reasons <- add_reason(reasons, flag_QC3, "QC3")
+
   # QC4 -> Removal lines with outliers in the Blue domain (or Blue > "maxPeak_blue")
   # Find the band closest to 350 nm among the available columns (350-450 nm)
-  candidate_bands <- grep("^nm_3[5-9][0-9]$|^nm_350$|^nm_4[0-4][0-9]$|^nm_450$", names(data), value = TRUE)
+  candidate_bands <- columns_nm[spec_waves >= 350 & spec_waves <= 450]
   if (length(candidate_bands) > 0) {
     band_wavelengths <- as.numeric(sub("nm_", "", candidate_bands))
-    closest_idx <- which.min(abs(band_wavelengths - 350))
-    blue_ref_band <- candidate_bands[closest_idx]
+    blue_ref_band <- candidate_bands[which.min(abs(band_wavelengths - 350))]
   } else {
     stop("No band between 350 and 450 nm available for QC4.")
   }
-  removed_QC4 <- data[which(
-    (data[[blue_ref_band]] > pmax(data$nm_555,
-                                  data$nm_560,
-                                  data$nm_565,
-                                  data$nm_570,
-                                  data$nm_575) &
-       pmax(data$nm_555,
-            data$nm_560,
-            data$nm_565,
-            data$nm_570,
-            data$nm_575) > data$nm_495) |
-      (data[[blue_ref_band]] > maxPeak_blue)
-  ), ]
-  removed_rows$reason[data$measurement.date %in% removed_QC4$measurement.date] <- 
-    paste(removed_rows$reason[data$measurement.date %in% removed_QC4$measurement.date], "QC4", sep = " ")
-  
+  blue_ref <- spec[, blue_ref_band]
+  green_max <- pmax(band(555), band(560), band(565), band(570), band(575))
+  flag_QC4 <- (blue_ref > green_max & green_max > band(495)) | (blue_ref > maxPeak_blue)
+  reasons <- add_reason(reasons, flag_QC4, "QC4")
+
   # QC5 -> Removal of lines similar to "decreasing logarithms"
-  columns_nm_range <- grep("^nm_(3[5-9][0-9]|4[0-9]{2}|500)$", colnames(data), value = TRUE)
-  removed_QC5 <- data |> 
-    dplyr::rowwise() |> 
-    dplyr::filter({
-      valori <- dplyr::c_across(dplyr::all_of(columns_nm_range))
-      diff_values <- diff(valori)
-      percentage_negative <- mean(diff_values < 0, na.rm = TRUE)
-      percentage_negative >= 0.95
-    }) |> 
-    dplyr::ungroup()
-  removed_rows$reason[data$measurement.date %in% removed_QC5$measurement.date] <- 
-    paste(removed_rows$reason[data$measurement.date %in% removed_QC5$measurement.date], "QC5", sep = " ")
-  
+  m5 <- spec[, columns_nm[spec_waves >= 350 & spec_waves <= 500], drop = FALSE]
+  diff_values <- m5[, -1, drop = FALSE] - m5[, -ncol(m5), drop = FALSE]
+  percentage_negative <- rowMeans(diff_values < 0, na.rm = TRUE)
+  flag_QC5 <- percentage_negative >= 0.95
+  reasons <- add_reason(reasons, flag_QC5, "QC5")
+
   # QC6 -> Removal of "invalid" and "None" lines (level2.quality)
-  removed_QC6 <- data[!(data$level2.quality %in% c("okay", "suspect")), ]
-  removed_rows$reason[data$measurement.date %in% removed_QC6$measurement.date] <- 
-    paste(trimws(removed_rows$reason[data$measurement.date %in% removed_QC6$measurement.date]), "QC6", sep = " ")
-  
+  flag_QC6 <- !(data$level2.quality %in% c("okay", "suspect"))
+  reasons <- add_reason(reasons, flag_QC6, "QC6")
+
   # QA -> Removal of lines according to Wei et al., 2016
   # QA reference data
   QA_ref_csv_text <- paste0(
@@ -590,17 +812,11 @@ wisp_qc_reflectance_data <- function(
   QA_lower <- QA_dt[24:46, ]
   QA_upper <- QA_dt[47:69, ]
   target_waves <- c(412, 443, 488, 510, 531, 547, 555, 667, 678)
-  
-  mean_band <- function(row, wave, window = 3) {
-    band_names <- paste0("nm_", (wave - window):(wave + window))
-    band_names <- band_names[band_names %in% names(row)]
-    mean(as.numeric(row[band_names]), na.rm = TRUE)
-  }
-  
+
   cosa <- function(tmp_nRrs, one_median) {
     sum(tmp_nRrs * one_median) / sqrt(sum(tmp_nRrs^2) * sum(one_median^2))
   }
-  
+
   QA_wei <- function(one_Rrs, QA_median, QA_lower, QA_upper) {
     nRrs <- one_Rrs / sqrt(sum(one_Rrs^2))
     all_cosa <- apply(QA_median, 1, cosa, tmp_nRrs = nRrs)
@@ -610,61 +826,50 @@ wisp_qc_reflectance_data <- function(
     tmp_QA <- as.numeric(nRrs >= found_lower & nRrs <= found_upper)
     mean(tmp_QA)
   }
-  
-  spec_cols  <- grep("^nm_", colnames(data), value = TRUE)
-  spec_waves <- as.numeric(sub("nm_", "", spec_cols))
-  QA_input_idx <- which(removed_rows$reason == "")
-  QA_score <- rep(NA, initial_nrow)
+
+  # Mean of the bands within +/- 3 nm of each target wavelength
+  band_means <- matrix(
+    vapply(target_waves, function(w) {
+      cols <- intersect(paste0("nm_", (w - 3):(w + 3)), columns_nm)
+      if (length(cols) == 0) return(rep(NA_real_, initial_nrow))
+      rowMeans(spec[, cols, drop = FALSE], na.rm = TRUE)
+    }, numeric(initial_nrow)),
+    nrow = initial_nrow
+  )
+
+  # QA is computed only for the spectral signatures that passed QC1-QC6
+  QA_input_idx <- which(reasons == "")
+  QA_score <- rep(NA_real_, initial_nrow)
   for (i in QA_input_idx) {
-    row_list <- as.list(data[i, ])
-    band_means <- sapply(target_waves, function(w) mean_band(row_list, w))
-    if (any(is.na(band_means))) {
-      QA_score[i] <- NA
-    } else {
-      raw_QA_score <- QA_wei(band_means, QA_median, QA_lower, QA_upper)
-      QA_score[i] <- round(raw_QA_score, 2)
+    if (!any(is.na(band_means[i, ]))) {
+      QA_score[i] <- round(QA_wei(band_means[i, ], QA_median, QA_lower, QA_upper), 2)
     }
   }
-  
-  removed_QA <- which(QA_score < qa_threshold | is.na(QA_score))
-  removed_rows$reason[removed_QA] <-
-    paste(trimws(removed_rows$reason[removed_QA]), "QA")
-  
+
+  flag_QA <- seq_len(initial_nrow) %in% QA_input_idx & (is.na(QA_score) | QA_score < qa_threshold)
+  reasons <- add_reason(reasons, flag_QA, "QA")
+
   # QWIP -> Removal of lines according to Dierssen et al., 2022
-  cal_QWIP_score_hyper <- function(rrs, wave){
-    rrs <- as.numeric(rrs)
-    names(rrs) <- paste0("Rrs", wave)
-    vis_dt <- data.frame(wl=seq(400,700),
-                         Rrs=rrs[which(wave==400):which(wave==700)])
-    AVW <- sum(vis_dt$Rrs,na.rm=TRUE)/sum(vis_dt$Rrs/vis_dt$wl,na.rm=TRUE)
-    NDI <- (rrs["Rrs665"]-rrs["Rrs492"])/(rrs["Rrs665"]+rrs["Rrs492"])
-    p <- c(-8.399885e-9,1.715532e-5,-1.301670e-2,4.357838e0,-5.449532e2)
-    QWIP_exp <- p[1]*AVW^4 + p[2]*AVW^3 + p[3]*AVW^2 + p[4]*AVW + p[5]
-    NDI - QWIP_exp
-  }
-  
-  QWIP_score <- rep(NA, initial_nrow)
-  QWIP_input_idx <- which(removed_rows$reason == "")
-  for (i in QWIP_input_idx) {
-    raw_QWIP_score <- cal_QWIP_score_hyper(
-      as.numeric(data[i, spec_cols]), spec_waves
-    )
-    QWIP_score[i] <- round(raw_QWIP_score, 4)
-  }
-  
-  removed_QWIP <- which(QWIP_score > qwip_threshold | is.na(QWIP_score))
-  removed_rows$reason[removed_QWIP] <-
-    paste(trimws(removed_rows$reason[removed_QWIP]), "QWIP")
-  
-  # Removal of outlier spectral signatures
-  reflectance_data_filtered <- data[removed_rows$reason == "", ]
-  
+  # QWIP is computed only for the spectral signatures that passed QC1-QC6 and QA
+  QWIP_input_idx <- which(reasons == "")
+  QWIP_score <- rep(NA_real_, initial_nrow)
+  QWIP_score[QWIP_input_idx] <- round(
+    .wisp_qwip_score(spec[QWIP_input_idx, , drop = FALSE], spec_waves),
+    4
+  )
+
+  # Spectra are flagged when the absolute QWIP score exceeds the threshold
+  flag_QWIP <- seq_len(initial_nrow) %in% QWIP_input_idx &
+    (is.na(QWIP_score) | abs(QWIP_score) > qwip_threshold)
+  reasons <- add_reason(reasons, flag_QWIP, "QWIP")
+
   # Output message
-  final_nrow <- nrow(reflectance_data_filtered)
+  final_idx <- which(reasons == "")
+  final_nrow <- length(final_idx)
   removed_count <- initial_nrow - final_nrow
-  removed_rows_summary <- removed_rows[removed_rows$reason != "", ]
-  removal_summary <- table(trimws(removed_rows_summary$reason))
-  
+  removed_idx <- which(reasons != "")
+  removal_summary <- table(reasons[removed_idx])
+
   qc_descriptions <- c(
     QC1 = "remove spectral signatures with negative values below 845 nm",
     QC2 = "remove spectral signatures with outliers in the NIR (840 nm > 700 nm)",
@@ -675,50 +880,49 @@ wisp_qc_reflectance_data <- function(
     QA = "remove spectral signatures with low quality based on Wei et al. (2016)",
     QWIP = "remove spectral signatures with low quality based on Dierssen et al., (2022)"
   )
-  
+
   message("\n----")
   message(removed_count, " spectral signatures were removed during QC:\n")
-  
+
   for (qc_combo in names(removal_summary)) {
     message("- ", removal_summary[qc_combo], " spectral signatures were removed thanks to ", gsub(" ", "+", qc_combo))
   }
-  
+
   message("")
-  
-  for (i in seq_len(nrow(removed_rows_summary))) {
-    message("The spectral signature of ", sub("\\..*", "", removed_rows_summary$measurement.date[i]),
-            " has been removed thanks to: ", trimws(removed_rows_summary$reason[i]))
+
+  for (i in removed_idx) {
+    message("The spectral signature of ", sub("\\..*", "", as.character(data$measurement.date[i])),
+            " has been removed thanks to: ", reasons[i])
   }
-  
+
   message("")
-  
-  used_qc <- unique(unlist(strsplit(trimws(paste(removed_rows_summary$reason, collapse = " ")), "\\s+")))
-  used_qc <- sort(used_qc)
+
+  used_qc <- unique(unlist(strsplit(reasons[removed_idx], "\\s+")))
+  used_qc <- names(qc_descriptions)[names(qc_descriptions) %in% used_qc]
   for (qc in used_qc) {
     message(qc, " ", qc_descriptions[qc])
   }
-  
-  message("----\n") 
-  
+
+  message("----\n")
+
   if (final_nrow == 0) {
     message("\n----\nThank you for your request, but the QC operation removed all the spectral signatures available on this date.\n----\n")
     return(NULL)
   }
-  
-  final_idx <- which(removed_rows$reason == "")
+
   reflectance_data_filtered <- data[final_idx, ]
-  
+
   reflectance_data_filtered$QA_score   <- QA_score[final_idx]
   reflectance_data_filtered$QWIP_score <- QWIP_score[final_idx]
-  
-  reflectance_data_filtered <- reflectance_data_filtered |> 
+
+  reflectance_data_filtered <- reflectance_data_filtered |>
     dplyr::mutate(
       dplyr::across(
         dplyr::starts_with("nm_"), ~ units::set_units(as.numeric(as.character(.)), "1/sr")
       ),
       QC = "checked"
     )
-  
+
   # for indexes
   if (calc_scatt) {
     reflectance_data_filtered <- wisp_calc_scatt(reflectance_data_filtered)
@@ -788,8 +992,11 @@ wisp_qc_reflectance_data <- function(
     )
   }
   if (calc_mishra) {
-    reflectance_data_filtered <- wisp_calc_Mishra_CHL(reflectance_data_filtered)
-    after_col <- "NDCI"
+    reflectance_data_filtered <- wisp_calc_Mishra_CHL(reflectance_data_filtered, use_existing_ndci = calc_NDCI)
+    after_col <- intersect(
+      c("NDCI", "Gons740.CHL", "Gons.CHL", "waterquality.chla"),
+      names(reflectance_data_filtered)
+    )[1]
     reflectance_data_filtered <- dplyr::relocate(
       reflectance_data_filtered,
       Mishra.CHL,
@@ -812,18 +1019,37 @@ wisp_qc_reflectance_data <- function(
   
   # create output csv file
   if (save_csv) {
-    date_from <- format(as.Date(reflectance_data_filtered$measurement.date[1]), "%Y%m%d")
-    date_to <- format(as.Date(reflectance_data_filtered$measurement.date[nrow(reflectance_data_filtered)]), "%Y%m%d")
-    dates <- if (identical(date_from, date_to)) date_from else paste0(date_from, "_", date_to)
-    target_dir <- if (is.null(out_dir)) tempdir() else out_dir
-    if (!dir.exists(target_dir)) {
-      dir.create(target_dir, recursive = TRUE)
-    }
-    file <- file.path(target_dir, paste0("reflectance_data", "_qc_", dates, ".csv"))
-    readr::write_csv(x = reflectance_data_filtered, file = file)
+    .wisp_write_csv(
+      data    = reflectance_data_filtered,
+      out_dir = out_dir,
+      prefix  = "reflectance_data_qc",
+      dates   = reflectance_data_filtered$measurement.date
+    )
   }
-  
+
   return(reflectance_data_filtered)
+}
+
+#' QWIP score (Dierssen et al., 2022) for hyperspectral data
+#' @param spec A numeric `matrix` of Rrs, one row per spectral signature and
+#'   one column per wavelength.
+#' @param wave A `numeric` vector with the wavelengths (nm) of the columns.
+#' @return A `numeric` vector with the QWIP score of each spectral signature
+#'   (difference between the observed NDI(492, 665) and the NDI predicted
+#'   from the Apparent Visible Wavelength).
+#' @noRd
+.wisp_qwip_score <- function(spec, wave) {
+  if (nrow(spec) == 0) return(numeric(0))
+  vis <- wave >= 400 & wave <= 700
+  rrs_vis <- spec[, vis, drop = FALSE]
+  wl_vis <- matrix(wave[vis], nrow = nrow(spec), ncol = sum(vis), byrow = TRUE)
+  AVW <- rowSums(rrs_vis, na.rm = TRUE) / rowSums(rrs_vis / wl_vis, na.rm = TRUE)
+  rrs_665 <- spec[, which(wave == 665)]
+  rrs_492 <- spec[, which(wave == 492)]
+  NDI <- (rrs_665 - rrs_492) / (rrs_665 + rrs_492)
+  p <- c(-8.399885e-9, 1.715532e-5, -1.301670e-2, 4.357838e0, -5.449532e2)
+  QWIP_exp <- p[1] * AVW^4 + p[2] * AVW^3 + p[3] * AVW^2 + p[4] * AVW + p[5]
+  unname(NDI - QWIP_exp)
 }
 
 #' Sky-glint Removal (SR) for WISPstation reflectance data
@@ -852,7 +1078,9 @@ wisp_qc_reflectance_data <- function(
 #' @param calc_NDCI A `logical`. If `TRUE`, the function calculates The Normalised
 #' Difference Chlorophyll Index algorithm by Mishra and Mishra (2012). Default is `TRUE`.
 #' @param calc_mishra A `logical`. If `TRUE`, the function calculates chlorophyll 
-#' using Mishra and Mishra (2012) algorithm. Default is `TRUE`.
+#' using Mishra and Mishra (2012) algorithm. NDCI is computed internally even
+#' if `calc_NDCI = FALSE` (in that case the NDCI column is not added).
+#' Default is `TRUE`.
 #' @param calc_dom_wave A `logical`. If `TRUE`, the function calculates the hue 
 #' angle and the dominant wavelength (van der Woerd and Wernand, 2015, 2018). 
 #' Default is `TRUE`.
@@ -869,7 +1097,9 @@ wisp_qc_reflectance_data <- function(
 #' standard deviation. 0-1.5 indicate an excellent fit with the OWT reference. 
 #' Values above 3 suggest that the spectral signature is an outlier or deviates 
 #' significantly from the typical range of that class. Default is `TRUE`.
-#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data.
+#' @param save_csv A `logical`. If `TRUE`, the function saves the reflectance data
+#' in a CSV file named `<prefix>_YYYYMMDD.csv` (or `<prefix>_YYYYMMDD_YYYYMMDD.csv`
+#' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
 #' @return A `tibble` with the spectral signatures after the SR operation 
@@ -922,69 +1152,46 @@ wisp_sr_reflectance_data <- function(
     return(invisible(NULL))
   }
   
-  columns_nm       <- grep("^nm_", colnames(qc_data), value = TRUE)
-  
-  # ranges for SR checks
-  cols_350_400     <- grep("^nm_3(5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9]|400)$", columns_nm, value = TRUE)
-  cols_400_700     <- grep("^nm_([4-6][0-9]{2}|700)$", columns_nm, value = TRUE)
-  
-  # deglint algorithm
-  tmp <- dplyr::mutate(
-    qc_data,
-    md_750_780 = apply(dplyr::select(qc_data, matches("^nm_(7[5-9][0-9]|780)$")), 1, median, na.rm = TRUE),
-    md_780     = apply(dplyr::select(qc_data, matches("^nm_(77[5-9]|78[0-5])$")), 1, median, na.rm = TRUE),
-    md_810     = apply(dplyr::select(qc_data, matches("^nm_(80[5-9]|81[0-5])$")), 1, median, na.rm = TRUE),
-    md_840     = apply(dplyr::select(qc_data, matches("^nm_(83[5-9]|84[0-5])$")), 1, median, na.rm = TRUE),
-    RHW        = md_810 - md_780 - ((md_840 - md_780) * (810 - 780) / (840 - 780)),
-    est_md_750_780 = 18267.884 * RHW^3 - 129.158 * RHW^2 + 3.072 * RHW,
-    delta      = units::set_units(ifelse(RHW > 0, md_750_780 - est_md_750_780, md_750_780), "1/sr")
-  )
-  
-  # temporary SR correction
-  tmp_corrected <- dplyr::mutate(
-    tmp,
-    !!!rlang::set_names(
-      lapply(columns_nm, function(col) {
-        rlang::quo(!!rlang::sym(col) - delta)
-      }),
-      paste0("check_", columns_nm)
-    )
-  )
-  valid_flag <- apply(tmp_corrected[, paste0("check_", columns_nm)], 1, function(row) {
-    vals_350_400 <- row[paste0("check_", cols_350_400)]
-    vals_400_700 <- row[paste0("check_", cols_400_700)]
-    all(vals_400_700 >= 0, na.rm = TRUE) && all(vals_350_400 <= 0.05, na.rm = TRUE)
-  })
-  
-  # definitive SR correction
-  corrected_data <- dplyr::mutate(
-    tmp,
-    SR = ifelse(valid_flag, "corrected", "not corrected (risk of overcorrection)")
-  )
-  
-  # apply SR adjustment
-  for (col in columns_nm) {
-    corrected_data[[col]] <- ifelse(valid_flag, corrected_data[[col]] - corrected_data$delta, corrected_data[[col]])
+  columns_nm <- grep("^nm_", colnames(qc_data), value = TRUE)
+  wl <- as.numeric(sub("nm_", "", columns_nm))
+  spec <- as.matrix(as.data.frame(lapply(qc_data[columns_nm], as.numeric)))
+  colnames(spec) <- columns_nm
+
+  # median of the bands between lo and hi nm (inclusive)
+  row_median <- function(lo, hi) {
+    cols <- wl >= lo & wl <= hi
+    apply(spec[, cols, drop = FALSE], 1, stats::median, na.rm = TRUE)
   }
-  
-  # set delta to NA for uncorrected rows
-  corrected_data <- dplyr::mutate(
-    corrected_data,
-    delta = ifelse(
-      SR == "not corrected (risk of overcorrection)",
-      units::set_units(NA_real_, "1/sr"),
-      delta
-    )
-  )
-  
-  # remove intermediate columns
-  corrected_data <- dplyr::select(
-    corrected_data,
-    -starts_with("check_"),
-    -md_750_780, -md_780, -md_810, -md_840,
-    -RHW, -est_md_750_780
-  )
-  
+
+  # deglint algorithm
+  md_750_780 <- row_median(750, 780)
+  md_780     <- row_median(775, 785)
+  md_810     <- row_median(805, 815)
+  md_840     <- row_median(835, 845)
+  RHW        <- md_810 - md_780 - ((md_840 - md_780) * (810 - 780) / (840 - 780))
+  est_md_750_780 <- 18267.884 * RHW^3 - 129.158 * RHW^2 + 3.072 * RHW
+  delta      <- ifelse(RHW > 0, md_750_780 - est_md_750_780, md_750_780)
+
+  # temporary SR correction (delta is subtracted from each row)
+  spec_corrected <- spec - delta
+
+  # ranges for SR checks
+  cols_350_400 <- wl >= 350 & wl < 400
+  cols_400_700 <- wl >= 400 & wl <= 700
+  valid_flag <- !is.na(delta) &
+    rowSums(spec_corrected[, cols_400_700, drop = FALSE] < 0, na.rm = TRUE) == 0 &
+    rowSums(spec_corrected[, cols_350_400, drop = FALSE] > 0.05, na.rm = TRUE) == 0
+
+  # definitive SR correction (units are kept)
+  spec_final <- spec
+  spec_final[valid_flag, ] <- spec_corrected[valid_flag, ]
+  corrected_data <- qc_data
+  for (col in columns_nm) {
+    corrected_data[[col]] <- units::set_units(unname(spec_final[, col]), "1/sr")
+  }
+  corrected_data$delta <- units::set_units(ifelse(valid_flag, delta, NA_real_), "1/sr")
+  corrected_data$SR <- ifelse(valid_flag, "corrected", "not corrected (risk of overcorrection)")
+
   # remove columns calculated before
   indices_to_remove <- c(
     "scattering.peak", "band.ratio",           
@@ -1068,8 +1275,11 @@ wisp_sr_reflectance_data <- function(
     )
   }
   if (calc_mishra) {
-    corrected_data <- wisp_calc_Mishra_CHL(corrected_data)
-    after_col <- "NDCI"
+    corrected_data <- wisp_calc_Mishra_CHL(corrected_data, use_existing_ndci = calc_NDCI)
+    after_col <- intersect(
+      c("NDCI", "Gons740.CHL", "Gons.CHL", "waterquality.chla"),
+      names(corrected_data)
+    )[1]
     corrected_data <- dplyr::relocate(
       corrected_data,
       Mishra.CHL,
@@ -1092,15 +1302,12 @@ wisp_sr_reflectance_data <- function(
   
   # create output csv file
   if (save_csv) {
-    date_from <- format(as.Date(corrected_data$measurement.date[1]), "%Y%m%d")
-    date_to   <- format(as.Date(corrected_data$measurement.date[nrow(corrected_data)]), "%Y%m%d")
-    dates <- if (identical(date_from, date_to)) date_from else paste0(date_from, "_", date_to)
-    target_dir <- if (is.null(out_dir)) tempdir() else out_dir
-    if (!dir.exists(target_dir)) {
-      dir.create(target_dir, recursive = TRUE)
-    }
-    file <- file.path(target_dir, paste0("reflectance_data", "_sr_", dates, ".csv"))
-    readr::write_csv(x = corrected_data, file = file)
+    .wisp_write_csv(
+      data    = corrected_data,
+      out_dir = out_dir,
+      prefix  = "reflectance_data_sr",
+      dates   = corrected_data$measurement.date
+    )
   }
   
   # Output
@@ -1133,16 +1340,17 @@ wisp_calc_scatt <- function(data) {
   columns_690_710 <- grep("^nm_(69[0-9]|70[0-9]|710)$", colnames(data), value = TRUE)
   columns_670_680 <- grep("^nm_(67[0-9]|680)$", colnames(data), value = TRUE)
   
+  # row maximum ignoring NA (NA if all the values are NA)
+  row_max <- function(cols) {
+    do.call(pmax, c(unname(lapply(data[cols], as.numeric)), na.rm = TRUE))
+  }
+  peak_690_710 <- round(row_max(columns_690_710), 4)
+  max_670_680  <- row_max(columns_670_680)
+
   data <- data |>
     dplyr::mutate(
-      scattering.peak = units::set_units(
-        round(as.numeric(apply(dplyr::select(data, dplyr::all_of(columns_690_710)), 1, max, na.rm = TRUE)), 4),
-        "1/sr"
-      ),
-      band.ratio = units::set_units(
-        round(scattering.peak / apply(dplyr::select(data, dplyr::all_of(columns_670_680)), 1, max, na.rm = TRUE), 4),
-        "1"
-      )
+      scattering.peak = units::set_units(peak_690_710, "1/sr"),
+      band.ratio = units::set_units(round(peak_690_710 / max_670_680, 4), "1")
     ) |>
     dplyr::relocate(scattering.peak, band.ratio, .after = waterquality.chla)
 }
@@ -1204,7 +1412,11 @@ wisp_calc_Novoa_SPM <- function(data) {
     rhow_red_upper <- novoa_spm_dict$rhow_switch_red[2]
     rhow_nir_lower <- novoa_spm_dict$rhow_switch_nir[1]
     rhow_nir_upper <- novoa_spm_dict$rhow_switch_nir[2]
-    
+
+    if (is.na(red_value)) {
+      return(list(SPM = NA_real_, band_selected = NA_character_))
+    }
+
     if (red_value < rhow_red_lower) {
       spm_final <- spm_green
       band_selected <- "Green (560nm)"
@@ -1300,8 +1512,12 @@ wisp_calc_Novoa_TUR <- function(data) {
     nir_tur <- calculate_turbidity(nir_value, coeff_nir$A, coeff_nir$C)
     
     lower <- novoa_tur_dict$rhow_switch_nir[[1]]  
-    upper <- novoa_tur_dict$rhow_switch_nir[[2]]  
-    
+    upper <- novoa_tur_dict$rhow_switch_nir[[2]]
+
+    if (is.na(red_value)) {
+      return(list(TUR = NA_real_, band_selected = NA_character_))
+    }
+
     if (red_value <= lower) {
       tur_final <- red_tur
       band_selected <- "Red (665nm)"
@@ -1364,8 +1580,15 @@ wisp_calc_Jiang_TSS <- function(data) {
   
   # Single-spectrum calculation
   calc_tss_single <- function(rrs) {
-    if (all(is.na(rrs)) || all(rrs == 0)) {
-      return(data.frame(a = NA, bbp = NA, ref_band = NA, Jiang.TSS = NA))
+    # Spectra with missing bands cannot be processed: NA values (with units,
+    # so that they can be combined with the other rows)
+    if (any(is.na(rrs)) || all(rrs == 0)) {
+      return(data.frame(
+        a = units::set_units(NA_real_, "m-1"),
+        bbp = units::set_units(NA_real_, "m-1"),
+        ref_band = NA_character_,
+        Jiang.TSS = units::set_units(NA_real_, "g/m3")
+      ))
     }
     rrs_sub <- rrs / (0.52 + 1.7 * rrs)
     u <- (-0.089 + sqrt(0.089^2 + 4 * 0.125 * rrs_sub)) / (2 * 0.125)
@@ -1573,25 +1796,29 @@ wisp_calc_NDCI <- function(data) {
   data
 }
 
-#' @param data A `tibble` containing NDCI values.
+#' @param data A `tibble` containing NDCI values or the spectral reflectance
+#'   columns needed to compute NDCI.
+#' @param use_existing_ndci A `logical`. If `TRUE` (default) and `data`
+#'   already contains an `NDCI` column, it is used; otherwise NDCI is computed
+#'   from the spectral reflectance columns (and not added to `data`).
 #' @return A `tibble` with Mishra Chlorophyll-a concentration.
 #' @noRd
 #' @keywords internal
 ### wisp_calc_Mishra_CHL
-wisp_calc_Mishra_CHL <- function(data) {
-  
-  # Check if NDCI column is present
-  if (!"NDCI" %in% names(data)) {
-    stop("Error: the 'NDCI' column is not present. First calculate NDCI using 'wisp_calc_NDCI' function.")
-  }
+wisp_calc_Mishra_CHL <- function(data, use_existing_ndci = TRUE) {
   
   # Coefficients derived from Mishra and Mishra (2012)
   a0 <- 14.039
   a1 <- 86.115
   a2 <- 194.325
-  
-  # Use the NDCI value calculated previously
-  ndci <- as.numeric(data$NDCI)
+
+  # Use the NDCI value calculated previously or, if it is not present or must
+  # not be used (calc_NDCI = FALSE), compute it without adding the NDCI column
+  ndci <- if (use_existing_ndci && "NDCI" %in% names(data)) {
+    as.numeric(data$NDCI)
+  } else {
+    as.numeric(wisp_calc_NDCI(data)$NDCI)
+  }
   
   # CHL concentration algorithm (Mishra and Mishra, 2012)
   chl <- rep(NA_real_, length(ndci))
@@ -1665,7 +1892,8 @@ wisp_calc_dom_wave <- function(data) {
   # Single row function
   calc_single_row <- function(row_reflectance, wv_input) {
     row_reflectance <- as.numeric(row_reflectance)
-    
+    if (sum(!is.na(row_reflectance)) < 2) return(c(NA, NA))
+
     # Interpolate observed reflectance on the CIE 1 nm grid
     r_interp <- approx(x = wv_input, y = row_reflectance, xout = wv_fine)$y
     r_interp[is.na(r_interp)] <- 0
@@ -1699,7 +1927,11 @@ wisp_calc_dom_wave <- function(data) {
   spec_cols <- grep("^nm_", colnames(data), value = TRUE)
   wv_available <- as.numeric(gsub("nm_", "", spec_cols))
   
-  res <- t(apply(data[, spec_cols], 1, calc_single_row, wv_input = wv_available))
+  spec <- as.matrix(as.data.frame(lapply(data[spec_cols], as.numeric)))
+  res <- matrix(
+    t(apply(spec, 1, calc_single_row, wv_input = wv_available)),
+    ncol = 2
+  )
   
   data$hue_angle <- round(res[, 1], 1)
   data$dominant_wavelength <- round(res[, 2], 0)
@@ -2253,8 +2485,20 @@ wisp_calc_OWT_class <- function(data) {
   }
   
   # Matrix extraction
-  m_obs <- as.matrix(data[, wv_common_cols])
-  
+  m_all <- as.matrix(as.data.frame(lapply(data[wv_common_cols], as.numeric)))
+
+  # Spectral signatures with missing bands are not classified (NA results)
+  valid_obs <- rowSums(is.na(m_all)) == 0
+  data$OWT_class       <- NA_character_
+  data$OWT_description <- NA_character_
+  data$OWT_score       <- NA_real_
+  data$OWT_z_dist      <- NA_real_
+  if (!any(valid_obs)) {
+    warning("wisp_calc_OWT_class: no spectral signature without missing bands; OWT not computed.")
+    return(data)
+  }
+  m_obs <- m_all[valid_obs, , drop = FALSE]
+
   # Filtering only for wavelengths present in the data
   df_means_sub <- ref_means[ref_means$wavelen %in% wv_common_num, ]
   df_sds_sub   <- ref_sds[ref_sds$wavelen %in% wv_common_num, ]
@@ -2276,7 +2520,7 @@ wisp_calc_OWT_class <- function(data) {
     sigma[sigma <= 0] <- min(sigma[sigma > 0]) * 0.1 
     
     # Calculation for each observation 
-    diff_sq <- t(apply(m_obs, 1, function(x) ((x - mu) / sigma)^2))
+    diff_sq <- sweep(sweep(m_obs, 2, mu, "-"), 2, sigma, "/")^2
     log_const <- sum(log(sigma * sqrt(2 * pi)))
     log_likelihood_matrix[, i] <- rowSums(-0.5 * diff_sq) - log_const
   }
@@ -2285,25 +2529,25 @@ wisp_calc_OWT_class <- function(data) {
   n_bands <- length(wv_common_num)
   scaled_log_l <- log_likelihood_matrix / n_bands
   
-  adj_log_l <- t(apply(scaled_log_l, 1, function(x) x - max(x)))
+  adj_log_l <- scaled_log_l - apply(scaled_log_l, 1, max)
   exp_l <- exp(adj_log_l)
   membership_matrix <- exp_l / rowSums(exp_l)
-  
+
   # Results assignment
-  max_idx <- apply(membership_matrix, 1, which.max)
+  max_idx <- max.col(membership_matrix, ties.method = "first")
   selected_classes <- owt_labels[max_idx]
-  
-  data$OWT_class       <- selected_classes
-  data$OWT_description <- descriptions[selected_classes]
-  data$OWT_score       <- round(apply(membership_matrix, 1, max), 3)
-  
-  best_z2 <- sapply(1:n_obs, function(j) {
+
+  data$OWT_class[valid_obs]       <- selected_classes
+  data$OWT_description[valid_obs] <- unname(descriptions[selected_classes])
+  data$OWT_score[valid_obs]       <- round(apply(membership_matrix, 1, max), 3)
+
+  best_z2 <- vapply(seq_len(n_obs), function(j) {
     class_idx <- max_idx[j]
     z2 <- ((m_obs[j,] - m_ref_mu[class_idx,]) / m_ref_sd[class_idx,])^2
     mean(z2)
-  })
-  data$OWT_z_dist <- round(sqrt(best_z2), 3)
-  
+  }, numeric(1))
+  data$OWT_z_dist[valid_obs] <- round(sqrt(best_z2), 3)
+
   return(data)
 }
 
@@ -2474,7 +2718,11 @@ wisp_plot_reflectance_data <- function(
     owt_z       = if ("OWT_z_dist"            %in% names(data)) data$OWT_z_dist else NA
   )
   
-  instr_name <- if("instrument.name" %in% names(data)) data$instrument.name[1] else "Unknown"
+  instr_name <- if ("instrument.name" %in% names(data)) {
+    paste(unique(stats::na.omit(data$instrument.name)), collapse = ", ")
+  } else {
+    "Unknown"
+  }
   
   # Data pivoting
   data_2 <- tidyr::pivot_longer(
@@ -2615,36 +2863,98 @@ wisp_plot_comparison <- function(
   
   # Dynamic title: reflects exactly which datasets are shown
   plot_title <- if (length(plot_list) == 1) {
-    paste0("<b>Reflectance: ", plot_labels, "<b>")
+    paste0("<b>Reflectance: ", plot_labels, "</b>")
   } else {
-    paste0("<b>Reflectance comparison: ", paste(plot_labels, collapse = " vs "), "<b>")
+    paste0("<b>Reflectance comparison: ", paste(plot_labels, collapse = " vs "), "</b>")
   }
-  
+
   final_plot <- if (length(plot_list) > 1) {
-    plotly::subplot(plot_list, nrows = 1, shareX = TRUE, shareY = TRUE)
+    plotly::subplot(plot_list, nrows = 1, shareX = TRUE, shareY = TRUE, margin = 0.03)
   } else {
     plot_list[[1]]
   }
-  
+
+  # Horizontal domain (paper coordinates) of each panel
+  built_layout <- plotly::plotly_build(final_plot)$x$layout
+  axis_names <- c("xaxis", paste0("xaxis", seq_along(plot_list))[-1])
+  domains <- lapply(axis_names, function(ax) {
+    d <- built_layout[[ax]]$domain
+    if (is.null(d)) c(0, 1) else unlist(d)
+  })
+
+  # Black frame and title of each panel
+  frames <- lapply(domains, function(d) {
+    list(
+      type = "rect", xref = "paper", yref = "paper",
+      x0 = d[1], x1 = d[2], y0 = 0, y1 = 1,
+      line = list(color = "black", width = 1.5),
+      fillcolor = "rgba(0,0,0,0)", layer = "above"
+    )
+  })
+  panel_titles <- lapply(seq_along(domains), function(i) {
+    list(
+      text = paste0("<b>", plot_labels[i], "</b>"),
+      x = mean(domains[[i]]), y = 1, xref = "paper", yref = "paper",
+      xanchor = "center", yanchor = "bottom", yshift = 4,
+      showarrow = FALSE, font = list(size = 14)
+    )
+  })
+
   # Layout and axis titles
+  axis_title_font <- list(size = 14)
+  x_axis <- list(
+    title = list(text = "<b>Wavelength [nm]</b>", font = axis_title_font),
+    ticks = "outside", showgrid = TRUE, zeroline = FALSE
+  )
+  y_axis <- list(
+    title = list(text = "<b>Rrs [1/sr]</b>", font = axis_title_font),
+    ticks = "outside", showgrid = TRUE, zeroline = FALSE
+  )
   final_plot <- final_plot |>
     plotly::layout(
-      title = plot_title,
-      xaxis = list(title = "<b>Wavelength [nm]<b>", titlefont = list(size = 14)),
-      yaxis = list(title = "<b>Rrs [1/sr]<b>", titlefont = list(size = 14))
+      title = list(text = plot_title, x = 0.5, xanchor = "center", y = 0.98, yanchor = "top"),
+      margin = list(t = 90),
+      xaxis = x_axis,
+      yaxis = y_axis
     )
   
   if (length(plot_list) >= 2) {
-    final_plot <- final_plot |> 
-      plotly::layout(xaxis2 = list(title = "<b>Wavelength [nm]<b>", titlefont = list(size = 14)))
+    final_plot <- final_plot |> plotly::layout(xaxis2 = x_axis)
   }
   if (length(plot_list) >= 3) {
-    final_plot <- final_plot |> 
-      plotly::layout(xaxis3 = list(title = "<b>Wavelength [nm]<b>", titlefont = list(size = 14)))
+    final_plot <- final_plot |> plotly::layout(xaxis3 = x_axis)
   }
+  
+  # Frames and panel titles are added to the built plot, otherwise subplot()
+  # replaces them with the shapes and annotations of the single panels
+  final_plot <- plotly::plotly_build(final_plot)
+  final_plot$x$layout$shapes <- c(final_plot$x$layout$shapes, frames)
+  final_plot$x$layout$annotations <- c(final_plot$x$layout$annotations, panel_titles)
   
   return(final_plot)
 }
+
+#' Parameters available in wisp_trend_plot()
+#' A named `list`: names are the values accepted by the `params` argument of
+#' `wisp_trend_plot()`, values are the corresponding columns of the data.
+#' @noRd
+.wisp_trend_params <- list(
+    TSM          = "waterquality.tsm",
+    Chla         = "waterquality.chla",
+    Kd           = "waterquality.kd",
+    cpc          = "waterquality.cpc",
+    scatt        = "scattering.peak",
+    ratio        = "band.ratio",
+    Novoa_SPM    = "Novoa.SPM",
+    Novoa_TUR    = "Novoa.TUR",
+    Jiang_TSS    = "Jiang.TSS",
+    Gons_CHL     = "Gons.CHL",
+    Gons740_CHL  = "Gons740.CHL",
+    NDCI         = "NDCI",
+    Mishra_CHL   = "Mishra.CHL",
+    Hue_Angle    = "hue_angle",
+    Dom_Wave     = "dominant_wavelength"
+)
 
 #' Create a temporal trend plot of one or more parameters
 #' @description `r lifecycle::badge("stable")`
@@ -2688,6 +2998,7 @@ wisp_plot_comparison <- function(
 #' @author Alessandro Oggioni, phD <alessandro.oggioni@cnr.it>
 #' @author Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 #' @importFrom plotly ggplotly
+#' @importFrom htmlwidgets onRender
 #' @importFrom dplyr group_by reframe summarise
 #' @importFrom lubridate as_datetime
 #' @importFrom viridis viridis
@@ -2736,23 +3047,7 @@ wisp_trend_plot <- function(
   if (is.null(data) || nrow(data) == 0) stop("The 'data' dataset is empty or NULL.")
   if (!datetime_col %in% names(data)) stop("Datetime column not found: ", datetime_col)
   
-  mapping <- list(
-    TSM          = "waterquality.tsm",
-    Chla         = "waterquality.chla",
-    Kd           = "waterquality.kd",
-    cpc          = "waterquality.cpc",
-    scatt        = "scattering.peak",
-    ratio        = "band.ratio",
-    Novoa_SPM    = "Novoa.SPM",
-    Novoa_TUR    = "Novoa.TUR",
-    Jiang_TSS    = "Jiang.TSS",
-    Gons_CHL     = "Gons.CHL",
-    Gons740_CHL  = "Gons740.CHL",
-    NDCI         = "NDCI",
-    Mishra_CHL   = "Mishra.CHL",
-    Hue_Angle    = "hue_angle",           
-    Dom_Wave     = "dominant_wavelength"  
-  )
+  mapping <- .wisp_trend_params
   
   # Mapping for grouping units of measurement
   unit_groups_map <- c(
@@ -2935,11 +3230,16 @@ wisp_trend_plot <- function(
     ggplot2::geom_point(size=2) +
     ggplot2::scale_color_manual(values=colors_map, labels=legend_labels) +
     ggplot2::facet_wrap(~ facet_var, ncol=1, scales="free_y", labeller=facet_labeller) +
-    ggplot2::labs(x = x_label, y=NULL, color=NULL, title = ifelse(is.null(title), "<b>Time trend</b>", title)) +
+    ggplot2::labs(x = x_label, y = NULL, color = NULL) +
     ggplot2::theme_minimal() +
-    ggplot2::theme(strip.text = ggplot2::element_text(face="bold"),
-                   plot.title = ggplot2::element_text(hjust=0.5),
-                   legend.position="top")
+    ggplot2::theme(
+      # black frame around each panel and framed facet titles
+      panel.border     = ggplot2::element_rect(colour = "black", fill = NA, linewidth = 0.8),
+      strip.background = ggplot2::element_rect(colour = "black", fill = "grey92", linewidth = 0.8),
+      strip.text       = ggplot2::element_text(face = "bold", size = 11),
+      panel.spacing    = ggplot2::unit(1.2, "lines"),
+      legend.position  = "top"
+    )
   
   if (aggregate %in% c("daily_mean", "daily_median")) {
     p <- p + ggplot2::scale_x_datetime(date_breaks = "1 day", date_labels = "%b %d")
@@ -2997,18 +3297,68 @@ wisp_trend_plot <- function(
   
   # Conversion and legend cleanup
   gp <- plotly::ggplotly(p, tooltip="text")
-  
+
+  # Legend: one entry per parameter, labelled with its unit of measurement
+  seen_names <- character(0)
   for (i in seq_along(gp$x$data)) {
     if (!is.null(gp$x$data[[i]]$name)) {
       clean_name <- gsub(",\\d+\\)$", "", gp$x$data[[i]]$name)
       clean_name <- gsub("^\\(", "", clean_name)
-      gp$x$data[[i]]$name <- clean_name
       gp$x$data[[i]]$legendgroup <- clean_name
-      if (any(duplicated(sapply(gp$x$data[1:i], function(x) x$name)))) {
+      gp$x$data[[i]]$name <- if (clean_name %in% names(units_mapping)) {
+        unname(units_mapping[clean_name])
+      } else {
+        clean_name
+      }
+      if (clean_name %in% seen_names) {
         gp$x$data[[i]]$showlegend <- FALSE
       }
+      seen_names <- c(seen_names, clean_name)
     }
   }
-  
+
+  # Tick marks on both axes of every panel (theme_minimal() has none)
+  axis_names <- grep("^[xy]axis[0-9]*$", names(gp$x$layout), value = TRUE)
+  for (ax in axis_names) {
+    gp$x$layout[[ax]]$ticks     <- "outside"
+    gp$x$layout[[ax]]$ticklen   <- 5
+    gp$x$layout[[ax]]$tickwidth <- 1
+    gp$x$layout[[ax]]$tickcolor <- "black"
+  }
+
+  # Title on top and legend on the right, so that they do not overlap each
+  # other or the facet titles
+  plot_title <- if (is.null(title)) "<b>Time trend</b>" else title
+  gp <- plotly::layout(
+    gp,
+    title  = list(text = plot_title, x = 0.5, xanchor = "center", y = 0.99, yanchor = "top",
+                  font = list(size = 16)),
+    legend = list(orientation = "v", x = 1.02, xanchor = "left", y = 1, yanchor = "top",
+                  bordercolor = "black", borderwidth = 1),
+    margin = list(t = 70)
+  )
+
+  # The facet title of the first panel is drawn above the plotting area with a
+  # height in pixels: the legend is moved up by the same amount (computed in
+  # the browser from the actual plot height) so that it starts at the same
+  # height as the first facet title
+  strip_px <- vapply(gp$x$layout$shapes, function(s) {
+    if (identical(s$ysizemode, "pixel")) as.numeric(s$y1) else 0
+  }, numeric(1))
+  strip_px <- if (length(strip_px) > 0) max(strip_px) else 0
+  gp <- htmlwidgets::onRender(gp, "
+    function(el, x, stripPx) {
+      var alignLegend = function() {
+        if (!el._fullLayout || !el._fullLayout._size) return;
+        var y = 1 + stripPx / el._fullLayout._size.h;
+        if (Math.abs(el._fullLayout.legend.y - y) > 0.001) {
+          Plotly.relayout(el, {'legend.y': y});
+        }
+      };
+      el.on('plotly_afterplot', alignLegend);
+      alignLegend();
+    }
+  ", data = strip_px)
+
   return(gp)
 }

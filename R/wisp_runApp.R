@@ -13,6 +13,19 @@
   !(as.Date(date_to) < as.Date(date_from))
 }
 
+#' Check whether an hour range is valid
+#' @description `r lifecycle::badge("experimental")`
+#' Internal helper used by [wisp_runApp()] to check that the end hour is
+#' later than the start hour (the same time window is requested for each day).
+#' @param hour_from A `character` string in `"HH:MM"` format.
+#' @param hour_to A `character` string in `"HH:MM"` format.
+#' @return A single `logical` value: `TRUE` if `hour_to` is later than
+#' `hour_from`, `FALSE` otherwise.
+#' @noRd
+.wisp_valid_hour_range <- function(hour_from, hour_to) {
+  .wisp_minutes(hour_to) > .wisp_minutes(hour_from)
+}
+
 #' Build a WISP API time-range string from a date and an hour
 #' @description `r lifecycle::badge("experimental")`
 #' Internal helper used by [wisp_runApp()] to combine a date and an hour
@@ -31,7 +44,8 @@
 #' Internal helper used by [wisp_runApp()] to name the file produced by the
 #' "Download CSV" button, based on the station and dates selected and on
 #' whether QC and/or SR were applied.
-#' @param station A `character`. The selected WISP station name.
+#' @param station A `character` vector. The selected WISP station name(s);
+#' several names are joined with `"_"`.
 #' @param date_from A `Date` (or a `character`/value coercible to
 #' `character`). Start date of the export.
 #' @param date_to A `Date` (or a `character`/value coercible to
@@ -45,7 +59,7 @@
   suffix <- if (isTRUE(do_sr)) "sr" else if (isTRUE(do_qc)) "qc" else "raw"
   paste0(
     "wisp_reflectance_",
-    station, "_",
+    paste(station, collapse = "_"), "_",
     date_from, "_",
     date_to, "_",
     suffix,
@@ -81,11 +95,62 @@
   args
 }
 
+#' Parameters of wisp_trend_plot() available in a dataset
+#' @description `r lifecycle::badge("experimental")`
+#' Internal helper used by [wisp_runApp()] to offer only the parameters that
+#' are present (and not all `NA`) in the dataset selected for the time trend.
+#' @param data A `tibble` (or `NULL`).
+#' @return A `character` vector with the names accepted by the `params`
+#' argument of [wisp_trend_plot()].
+#' @noRd
+.wisp_available_trend_params <- function(data) {
+  if (is.null(data) || nrow(data) == 0) return(character(0))
+  keep <- vapply(.wisp_trend_params, function(col) {
+    col %in% names(data) && !all(is.na(as.numeric(data[[col]])))
+  }, logical(1))
+  names(.wisp_trend_params)[keep]
+}
+
+#' Default aggregation of the time trend
+#' @description `r lifecycle::badge("experimental")`
+#' Internal helper used by [wisp_runApp()]: `"none"` for data of a single day,
+#' `"daily_mean"` for data of more days.
+#' @param data A `tibble` with the column `measurement.date` (or `NULL`).
+#' @return A `character`: `"none"` or `"daily_mean"`.
+#' @noRd
+.wisp_default_aggregate <- function(data) {
+  if (is.null(data) || !"measurement.date" %in% names(data)) return("none")
+  n_days <- length(unique(stats::na.omit(as.Date(lubridate::as_datetime(data$measurement.date)))))
+  if (n_days > 1) "daily_mean" else "none"
+}
+
+#' Default dataset of the time trend
+#' @description `r lifecycle::badge("experimental")`
+#' Internal helper used by [wisp_runApp()]: the furthest processed dataset
+#' available (SR > QC > WISPstation native).
+#' @param pd A `list` with the elements `raw`, `qc` and `sr` (or `NULL`).
+#' @return `"sr"`, `"qc"`, `"raw"`, or `NULL` if no dataset is available.
+#' @noRd
+.wisp_default_trend_dataset <- function(pd) {
+  for (dataset in c("sr", "qc", "raw")) {
+    if (!is.null(pd[[dataset]]) && nrow(pd[[dataset]]) > 0) return(dataset)
+  }
+  NULL
+}
+
 #' Run shiny app for get and visualize WISP data
 #' @description `r lifecycle::badge("experimental")`
-#' This function runs the Shiny app for querying and visualizing data from a specific WISP station.
+#' This function runs the Shiny app for querying and visualizing data from one
+#' or more WISP stations (several stations can be selected at once, e.g. when a
+#' WISPstation changed its ID over time). The spectral signatures are shown in
+#' the "Spectral signatures" tab ([wisp_plot_comparison()]) and the temporal
+#' trend of the parameters in the "Time trend" tab ([wisp_trend_plot()]).
+#'
+#' The app can also be opened directly from RStudio: open the file
+#' `R/wisp_runApp.R` of the package source and click "Source" (or run all its
+#' lines); the package is loaded from the source folder and the app is launched.
 #' @author Alessandro Oggioni, phD <alessandro.oggioni@cnr.it>
-#' @param stations A `character vector` of station names.
+#' @param stations A `character vector` of the station names that can be selected.
 #' @param ... Other parameters passed to `shiny::runApp` (e.g. `launch.browser`,
 #' `port`, `host`).
 #' @return No return value, called for side effects to launch the interactive Shiny application.
@@ -116,8 +181,8 @@ wisp_runApp <- function(
         sidebarPanel(
           
           selectInput(
-            "station", "Select station:",
-            choices = stations, selected = stations[1]
+            "station", "Select station(s):",
+            choices = stations, selected = stations[1], multiple = TRUE
           ),
           
           dateInput("date_from", "Start date:", value = Sys.Date()),
@@ -147,7 +212,7 @@ wisp_runApp <- function(
           checkboxInput("do_qc", "Apply Quality Control (QC)", TRUE),
           actionButton("qc_options_btn", "QC options"),
           
-          checkboxInput("do_sr", "Apply Sunglint Removal (SR)", TRUE),
+          checkboxInput("do_sr", "Apply Sunglint Removal (SR, requires QC)", TRUE),
           actionButton("sr_options_btn", "SR options"),
           
           hr(),
@@ -172,7 +237,56 @@ wisp_runApp <- function(
         ),
         
         mainPanel(
-          plotlyOutput("plot", height = "520px"),
+          tabsetPanel(
+            id = "main_tabs",
+            tabPanel(
+              "Spectral signatures",
+              plotlyOutput("plot", height = "520px")
+            ),
+            tabPanel(
+              "Time trend",
+              br(),
+              fluidRow(
+                column(
+                  3,
+                  selectInput(
+                    "trend_dataset", "Dataset:",
+                    choices = c(
+                      "WISPstation native" = "raw",
+                      "After QC"           = "qc",
+                      "After SR"           = "sr"
+                    ),
+                    selected = "sr"
+                  )
+                ),
+                column(
+                  4,
+                  selectInput(
+                    "trend_params", "Parameters:",
+                    choices = names(.wisp_trend_params),
+                    selected = c("TSM", "Chla"),
+                    multiple = TRUE
+                  )
+                ),
+                column(
+                  3,
+                  selectInput(
+                    "trend_aggregate", "Aggregation:",
+                    choices = c(
+                      "None (single day)" = "none",
+                      "Daily mean"        = "daily_mean",
+                      "Daily median"      = "daily_median"
+                    )
+                  )
+                ),
+                column(
+                  2,
+                  checkboxInput("trend_merge", "Merge parameters with the same units", FALSE)
+                )
+              ),
+              plotlyOutput("trend_plot", height = "650px")
+            )
+          ),
           hr(),
           verbatimTextOutput("messages")
         )
@@ -229,7 +343,21 @@ wisp_runApp <- function(
       # Messages
       # -------------------------
       user_message <- reactiveVal("")
-      
+
+      # -------------------------
+      # SR is applied on QC data only: it is available only if QC is selected
+      # -------------------------
+      observeEvent(input$do_qc, {
+        if (isTRUE(input$do_qc)) {
+          shinyjs::enable("do_sr")
+          shinyjs::enable("sr_options_btn")
+        } else {
+          updateCheckboxInput(session, "do_sr", value = FALSE)
+          shinyjs::disable("do_sr")
+          shinyjs::disable("sr_options_btn")
+        }
+      })
+
       # -------------------------
       # QC OPTIONS (preset)
       # -------------------------
@@ -382,7 +510,17 @@ wisp_runApp <- function(
           shinyjs::alert("End date cannot be earlier than start date.")
           return(list(raw = NULL, qc = NULL, sr = NULL))
         }
-        
+
+        if (length(input$station) == 0) {
+          shinyjs::alert("Select at least one station.")
+          return(list(raw = NULL, qc = NULL, sr = NULL))
+        }
+
+        if (!.wisp_valid_hour_range(input$hour_from, input$hour_to)) {
+          shinyjs::alert("The end hour must be later than the start hour.")
+          return(list(raw = NULL, qc = NULL, sr = NULL))
+        }
+
         time_from <- .wisp_build_time_range(input$date_from, input$hour_from)
         time_to   <- .wisp_build_time_range(input$date_to,   input$hour_to)
         
@@ -451,14 +589,14 @@ wisp_runApp <- function(
         # -------------------------
         # SR (ISOLATED)
         # -------------------------
-        if (input$do_sr) {
-          
-          sr_source <- if (!is.null(qc_data)) qc_data else raw_data
+        # SR is applied on the QC data (wisp_sr_reflectance_data() requires them)
+        if (isTRUE(input$do_sr) && !is.null(qc_data)) {
+
           sr <- isolate(sr_opts)
-          
+
           sr_data <- withCallingHandlers(
             WISP.data::wisp_sr_reflectance_data(
-              qc_data      = sr_source,
+              qc_data      = qc_data,
               calc_scatt   = sr$calc_scatt,
               calc_SPM     = sr$calc_SPM,
               calc_TUR     = sr$calc_TUR,
@@ -505,6 +643,59 @@ wisp_runApp <- function(
         
         do.call(WISP.data::wisp_plot_comparison, args)
       })
+
+      # -------------------------
+      # Time trend
+      # -------------------------
+      # after each request: default dataset, parameters and aggregation
+      observeEvent(pipeline_data(), {
+        pd <- pipeline_data()
+        dataset <- .wisp_default_trend_dataset(pd)
+        if (is.null(dataset)) return()
+        data <- pd[[dataset]]
+        available <- .wisp_available_trend_params(data)
+        selected <- intersect(isolate(input$trend_params), available)
+        if (length(selected) == 0) selected <- utils::head(available, 2)
+        updateSelectInput(session, "trend_dataset", selected = dataset)
+        updateSelectInput(session, "trend_params", choices = available, selected = selected)
+        updateSelectInput(session, "trend_aggregate", selected = .wisp_default_aggregate(data))
+      })
+
+      # parameters available in the selected dataset
+      observeEvent(input$trend_dataset, {
+        pd <- pipeline_data()
+        data <- pd[[input$trend_dataset]]
+        if (is.null(data)) return()
+        available <- .wisp_available_trend_params(data)
+        selected <- intersect(isolate(input$trend_params), available)
+        if (length(selected) == 0) selected <- utils::head(available, 2)
+        updateSelectInput(session, "trend_params", choices = available, selected = selected)
+      }, ignoreInit = TRUE)
+
+      output$trend_plot <- renderPlotly({
+        pd <- pipeline_data()
+        req(pd)
+        data <- pd[[input$trend_dataset]]
+        validate(need(
+          !is.null(data) && nrow(data) > 0,
+          "The selected dataset is not available: get the data (and apply QC/SR if needed) first."
+        ))
+        validate(need(length(input$trend_params) > 0, "Select at least one parameter."))
+
+        fig <- tryCatch(
+          suppressMessages(suppressWarnings(
+            WISP.data::wisp_trend_plot(
+              data       = data,
+              params     = input$trend_params,
+              aggregate  = input$trend_aggregate,
+              merge_plot = isTRUE(input$trend_merge)
+            )
+          )),
+          error = function(e) e
+        )
+        validate(need(!inherits(fig, "error"), if (inherits(fig, "error")) conditionMessage(fig)))
+        fig
+      })
       
       # -------------------------
       # Messages
@@ -536,4 +727,31 @@ wisp_runApp <- function(
   )
   
   shiny::runApp(app, ...)
+}
+
+# Launch the app when this file is sourced or run directly, e.g. with the
+# "Source" button of RStudio. Nothing happens when the file is loaded as part
+# of the package, because the code is then evaluated in the package namespace.
+if (interactive() && identical(topenv(), globalenv())) {
+  local({
+    # path of this file: from source() or from the RStudio editor
+    this_file <- tryCatch(sys.frame(1)$ofile, error = function(e) NULL)
+    if (is.null(this_file) && requireNamespace("rstudioapi", quietly = TRUE) &&
+        rstudioapi::isAvailable()) {
+      this_file <- rstudioapi::getSourceEditorContext()$path
+    }
+    pkg_dir <- if (length(this_file) == 1 && nzchar(this_file)) {
+      dirname(dirname(normalizePath(this_file)))
+    } else {
+      NULL
+    }
+    # the package source folder is loaded, otherwise the installed package is used
+    if (!is.null(pkg_dir) && file.exists(file.path(pkg_dir, "DESCRIPTION")) &&
+        requireNamespace("pkgload", quietly = TRUE)) {
+      pkgload::load_all(pkg_dir, quiet = TRUE)
+    } else if (!requireNamespace("WISP.data", quietly = TRUE)) {
+      stop("To run the app from this file install the 'WISP.data' or the 'pkgload' package.")
+    }
+    WISP.data::wisp_runApp()
+  })
 }

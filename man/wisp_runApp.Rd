@@ -7,7 +7,7 @@
 wisp_runApp(stations = c("WISPstation012", "WISPstation013"), ...)
 }
 \arguments{
-\item{stations}{A \verb{character vector} of station names.}
+\item{stations}{A \verb{character vector} of the station names that can be selected.}
 
 \item{...}{Other parameters passed to \code{shiny::runApp} (e.g. \code{launch.browser},
 \code{port}, \code{host}).}
@@ -17,7 +17,15 @@ No return value, called for side effects to launch the interactive Shiny applica
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
-This function runs the Shiny app for querying and visualizing data from a specific WISP station.
+This function runs the Shiny app for querying and visualizing data from one
+or more WISP stations (several stations can be selected at once, e.g. when a
+WISPstation changed its ID over time). The spectral signatures are shown in
+the "Spectral signatures" tab (\code{\link[=wisp_plot_comparison]{wisp_plot_comparison()}}) and the temporal
+trend of the parameters in the "Time trend" tab (\code{\link[=wisp_trend_plot]{wisp_trend_plot()}}).
+
+The app can also be opened directly from RStudio: open the file
+\code{R/wisp_runApp.R} of the package source and click "Source" (or run all its
+lines); the package is loaded from the source folder and the app is launched.
 }
 \examples{
 if (interactive()) {

@@ -1,6 +1,6 @@
 Package: WISP.data
 Title: Management and Analysis of WISPstation Hyperspectral Data
-Version: 1.0.0
+Version: 1.0.0.9000
 Authors@R: c(
     person(
       given = "Alessandro",
@@ -32,21 +32,22 @@ Suggests:
     markdown,
     testthat (>= 3.0.0),
     httptest2,
+    pkgload,
+    rstudioapi,
     curl
 Imports: 
     dplyr,
     ggplot2,
+    htmlwidgets,
     httr2,
     lifecycle,
     lubridate,
     plotly,
     purrr,
     readr,
-    rlang,
     shiny,
     shinyjs,
     stats,
-    stringr,
     tibble,
     tidyr,
     tidyselect,

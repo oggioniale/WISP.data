@@ -47,6 +47,12 @@ test_that("wisp_plot_comparison: structural check for multi-panel plotly output"
   
   expect_match(fig_full$x$layout$xaxis$title$text, "Wavelength", fixed = TRUE)
   expect_match(fig_full$x$layout$yaxis$title$text, "Rrs", fixed = TRUE)
+
+  # one black frame and one title for each panel
+  frames <- Filter(function(s) identical(s$line$color, "black"), fig_full$x$layout$shapes)
+  expect_length(frames, 3)
+  panel_titles <- vapply(fig_full$x$layout$annotations, function(a) a$text, character(1))
+  expect_true(all(c("<b>WISPstation</b>", "<b>QC</b>", "<b>SR</b>") %in% panel_titles))
   
   suppressMessages({
     fig_single <- wisp_plot_comparison(raw_data = df_raw)

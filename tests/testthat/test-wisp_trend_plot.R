@@ -44,8 +44,14 @@ test_that("wisp_trend_plot: validation of temporal trends and aggregation", {
   })
   
   expect_s3_class(fig_trend, "plotly")
-  expect_match(fig_trend$x$layout$title$text, "Time trend", fixed = TRUE)
-  expect_true(!is.null(fig_trend$x$layout$xaxis))
+  built_trend <- plotly::plotly_build(fig_trend)$x$layout
+  expect_match(built_trend$title$text, "Time trend", fixed = TRUE)
+  expect_true(!is.null(built_trend$xaxis))
+  # the legend is on the right, so it does not overlap the title
+  expect_equal(built_trend$legend$orientation, "v")
+  # black frame around each panel
+  frame_colors <- vapply(built_trend$shapes, function(s) as.character(s$line$color %||% NA), character(1))
+  expect_true(any(grepl("rgba\\(0,0,0,1\\)|black", frame_colors)))
   
   # Test: error "merge" with different units of measurements
   suppressMessages({

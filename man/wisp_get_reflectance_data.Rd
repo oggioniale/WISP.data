@@ -19,19 +19,25 @@ wisp_get_reflectance_data(
 \item{version}{A \code{character}. It is the version of the API data. Default
 is "1.0".}
 
-\item{time_from}{A \code{character}. It is the date and time from which the data
-is requested.}
+\item{time_from}{A \code{character}. It is the date and time (UTC) from which
+the data is requested, in the format \code{"YYYY-MM-DDTHH:MM"}.}
 
-\item{time_to}{A \code{character}. It is the date and time to which the data
-is requested.}
+\item{time_to}{A \code{character}. It is the date and time (UTC) to which the
+data is requested, in the format \code{"YYYY-MM-DDTHH:MM"}.}
 
-\item{station}{A \code{character}. It is the name of the station.}
+\item{station}{A \code{character} vector with the name of the station, e.g.
+\code{"WISPstation012"}. Several stations can be requested at once, e.g.
+\code{c("WISPstation012", "WISPstation013")} when the ID of a WISPstation
+changed over time: the data of all the stations are combined in a single
+result (the column \code{instrument.name} identifies the station).}
 
 \item{userid}{A \code{character}. It is the userid to access to the data service.}
 
 \item{pwd}{A \code{character}. It is the password to access to the data service.}
 
-\item{save_csv}{A \code{logical}. If \code{TRUE}, the function saves the reflectance data.}
+\item{save_csv}{A \code{logical}. If \code{TRUE}, the function saves the reflectance data
+in a CSV file named \verb{<prefix>_YYYYMMDD.csv} (or \verb{<prefix>_YYYYMMDD_YYYYMMDD.csv}
+when the data cover more than one day). No file is written if there are no data.}
 
 \item{out_dir}{A \code{character}. The directory where the CSV file will be saved.
 Default is \code{NULL}, which saves to a temporary directory (\code{tempdir()}) if \code{save_csv = TRUE}.}
