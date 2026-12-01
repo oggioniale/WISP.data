@@ -103,23 +103,78 @@ Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 ## Examples
 
 ``` r
-if (interactive()) {
-  # Standard plot with facets for each parameter
-  fig_trend <- wisp_trend_plot(
-    data       = reflect_data_sr,
-    params     = c("TSM", "Chla"),
-    aggregate  = "none",
-    merge_plot = FALSE
-  )
-  print(fig_trend)
- 
-  # Merged plot for parameters with common units 
-  fig_merged <- wisp_trend_plot(
-    data       = reflect_data_sr,
-    params     = c("TSM", "Novoa_SPM"),
-    aggregate  = "daily_mean",
-    merge_plot = TRUE
-  )
-  print(fig_merged)
-}
+# Example data (one day) after QC and SR
+reflect_data_sr <- wisp_sr_reflectance_data(
+  wisp_qc_reflectance_data(wisp_example_data)
+)
+#> 
+#> ----
+#> 19 spectral signatures were removed during QC:
+#> - 8 spectral signatures were removed thanks to QA
+#> - 1 spectral signatures were removed thanks to QC4
+#> - 10 spectral signatures were removed thanks to QC6
+#> 
+#> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 10:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:45:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:45:05 has been removed thanks to: QC4
+#> The spectral signature of 2024-09-14 12:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6
+#> 
+#> QC4 remove spectral signatures with outliers in the Blue domain
+#> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality
+#> QA remove spectral signatures with low quality based on Wei et al. (2016)
+#> ----
+
+# Standard plot with facets for each parameter
+fig_trend <- wisp_trend_plot(
+  data       = reflect_data_sr,
+  params     = c("TSM", "Chla"),
+  aggregate  = "none",
+  merge_plot = FALSE
+)
+#> 
+#> ----------------------------------------------------------------------
+#> Parameters available (`params`): TSM, Chla, Kd, cpc, scatt, ratio, Novoa_SPM, Novoa_TUR, Jiang_TSS, Gons_CHL, Gons740_CHL, NDCI, Mishra_CHL, Hue_Angle, Dom_Wave
+#> 
+#> Aggregation methods (`aggregate`):
+#>  - 'none': Plot all available values (requires only one day in `wisp_get_reflectance_data()`).
+#>  - 'daily_mean': Plot the daily average and standard deviation (requires multiple days in `wisp_get_reflectance_data()`).
+#>  - 'daily_median': Plot the daily median (requires multiple days in `wisp_get_reflectance_data()`)
+#> ----------------------------------------------------------------------
+if (interactive()) print(fig_trend)
+
+# Merged plot for parameters with common units
+fig_merged <- wisp_trend_plot(
+  data       = reflect_data_sr,
+  params     = c("TSM", "Novoa_SPM"),
+  aggregate  = "none",
+  merge_plot = TRUE
+)
+#> 
+#> ----------------------------------------------------------------------
+#> Parameters available (`params`): TSM, Chla, Kd, cpc, scatt, ratio, Novoa_SPM, Novoa_TUR, Jiang_TSS, Gons_CHL, Gons740_CHL, NDCI, Mishra_CHL, Hue_Angle, Dom_Wave
+#> 
+#> Aggregation methods (`aggregate`):
+#>  - 'none': Plot all available values (requires only one day in `wisp_get_reflectance_data()`).
+#>  - 'daily_mean': Plot the daily average and standard deviation (requires multiple days in `wisp_get_reflectance_data()`).
+#>  - 'daily_median': Plot the daily median (requires multiple days in `wisp_get_reflectance_data()`)
+#> ----------------------------------------------------------------------
+if (interactive()) print(fig_merged)
+
+# With the data of more days (e.g. from wisp_get_reflectance_multi_data())
+# use aggregate = "daily_mean" or "daily_median"
 ```

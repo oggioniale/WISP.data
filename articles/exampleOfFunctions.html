@@ -65,9 +65,33 @@ Oggioni, Nicola Ghirardi</h4>
 <div class="section level2">
 <h2 id="provide-the-account-of-your-station">Provide the account of your station<a class="anchor" aria-label="anchor" href="#provide-the-account-of-your-station"></a>
 </h2>
+<p>The credentials of your WISPcloud account can be stored in the
+<code>.Renviron</code> file and read with <code><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv()</a></code>, so
+that they are not written in the scripts.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">userid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"WISP_IREA_USERID"</span><span class="op">)</span></span>
 <span><span class="va">pwd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html" class="external-link">Sys.getenv</a></span><span class="op">(</span><span class="st">"WISP_IREA_PSW"</span><span class="op">)</span></span></code></pre></div>
+<p>Without an account, the functions can be tried in two ways:</p>
+<ul>
+<li>the public demo account of WISPcloud (<code>userid = "demo"</code>,
+<code>pwd = "demo"</code>), which gives access to the data of
+<code>"WISPstation001"</code>, e.g. on 11 July 2018:</li>
+</ul>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">demo_data</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_get_reflectance_data.html">wisp_get_reflectance_data</a></span><span class="op">(</span></span>
+<span>  time_from <span class="op">=</span> <span class="st">"2018-07-11T09:00"</span>,</span>
+<span>  time_to   <span class="op">=</span> <span class="st">"2018-07-11T14:00"</span>,</span>
+<span>  station   <span class="op">=</span> <span class="st">"WISPstation001"</span>,</span>
+<span>  userid    <span class="op">=</span> <span class="st">"demo"</span>,</span>
+<span>  pwd       <span class="op">=</span> <span class="st">"demo"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<ul>
+<li>the example dataset <code>wisp_example_data</code> included in the
+package (the 23 spectral signatures of <code>"WISPstation012"</code> of
+14 September 2024), which needs no internet connection:</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">reflect_data_qc</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_qc_reflectance_data.html">wisp_qc_reflectance_data</a></span><span class="op">(</span><span class="fu">WISP.data</span><span class="fu">::</span><span class="va"><a href="../reference/wisp_example_data.html">wisp_example_data</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="get-data-from-the-wisp-station-server-for-a-single-or-multiple-dates-">Get data from the WISP station server for a single or multiple
@@ -79,7 +103,7 @@ file (<code>reflectance_data_YYYYMMDD_YYYYMMDD.csv</code>) in the
 <code>out_dir</code> folder (default: <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>). Dates and
 times must be given in the format <code>"YYYY-MM-DDTHH:MM"</code>
 (UTC).</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_get_reflectance_multi_data.html">wisp_get_reflectance_multi_data</a></span><span class="op">(</span></span>
 <span>  time_from <span class="op">=</span> <span class="st">"2024-09-11T09:00"</span>,</span>
 <span>  time_to   <span class="op">=</span> <span class="st">"2024-09-17T14:00"</span>,</span>
@@ -146,7 +170,7 @@ computes dominant wavelength and Hue Angle</li>
 <strong>calc_OWT</strong> (logical): if <code>TRUE</code>, computes
 Optical Water Type classification</li>
 </ul>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data_qc</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_qc_reflectance_data.html">wisp_qc_reflectance_data</a></span><span class="op">(</span></span>
 <span>  data           <span class="op">=</span> <span class="va">reflect_data</span>,</span>
 <span>  maxPeak        <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -269,7 +293,7 @@ computes dominant wavelength and Hue Angle</li>
 <strong>calc_OWT</strong> (logical): if <code>TRUE</code>, computes
 Optical Water Type classification</li>
 </ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data_sr</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_sr_reflectance_data.html">wisp_sr_reflectance_data</a></span><span class="op">(</span></span>
 <span>  qc_data       <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span>
 <span>  calc_scatt    <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -292,7 +316,7 @@ Optical Water Type classification</li>
 <p>In this function, you can set to <code>TRUE</code> for the parameters
 you want to display in the legend for each of the three plots (raw, QC,
 SR).</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">custom_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  legend_TSM  <span class="op">=</span> <span class="cn">TRUE</span>, </span>
 <span>  legend_Chla <span class="op">=</span> <span class="cn">TRUE</span>, </span>
@@ -378,7 +402,7 @@ ribbon (standard deviation)</li>
 <strong>merge_plot</strong> (logical): if <code>TRUE</code>,
 parameters sharing the same unit are overlaid in a single plot</li>
 </ul>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fig_trend</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_trend_plot.html">wisp_trend_plot</a></span><span class="op">(</span></span>
 <span>  data       <span class="op">=</span> <span class="va">reflect_data_sr</span>,</span>
 <span>  params     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TSM"</span>, <span class="st">"Chla"</span>, <span class="st">"Novoa_SPM"</span>, <span class="st">"Mishra_CHL"</span><span class="op">)</span>,</span>

@@ -22,3 +22,8 @@
   parameters
 - [`wisp_runApp()`](https://oggioniale.github.io/WISP.data/reference/wisp_runApp.md)
   **\[experimental\]** : Run shiny app for get and visualize WISP data
+
+## Data
+
+- [`wisp_example_data`](https://oggioniale.github.io/WISP.data/reference/wisp_example_data.md)
+  : Example of WISPstation reflectance data

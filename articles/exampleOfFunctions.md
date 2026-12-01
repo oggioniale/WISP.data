@@ -2,10 +2,41 @@
 
 ## Provide the account of your station
 
+The credentials of your WISPcloud account can be stored in the
+`.Renviron` file and read with
+[`Sys.getenv()`](https://rdrr.io/r/base/Sys.getenv.html), so that they
+are not written in the scripts.
+
 ``` r
 
 userid <- Sys.getenv("WISP_IREA_USERID")
 pwd <- Sys.getenv("WISP_IREA_PSW")
+```
+
+Without an account, the functions can be tried in two ways:
+
+- the public demo account of WISPcloud (`userid = "demo"`,
+  `pwd = "demo"`), which gives access to the data of `"WISPstation001"`,
+  e.g. on 11 July 2018:
+
+``` r
+
+demo_data <- WISP.data::wisp_get_reflectance_data(
+  time_from = "2018-07-11T09:00",
+  time_to   = "2018-07-11T14:00",
+  station   = "WISPstation001",
+  userid    = "demo",
+  pwd       = "demo"
+)
+```
+
+- the example dataset `wisp_example_data` included in the package (the
+  23 spectral signatures of `"WISPstation012"` of 14 September 2024),
+  which needs no internet connection:
+
+``` r
+
+reflect_data_qc <- WISP.data::wisp_qc_reflectance_data(WISP.data::wisp_example_data)
 ```
 
 ## Get data from the WISP station server for a single or multiple dates.

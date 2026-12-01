@@ -148,8 +148,42 @@ Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 ## Examples
 
 ``` r
-if (interactive()) {
-  wisp_plot_reflectance_data(
+# Example data after Quality Control (QC) and Sky-glint Removal (SR)
+reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+#> 
+#> ----
+#> 19 spectral signatures were removed during QC:
+#> - 8 spectral signatures were removed thanks to QA
+#> - 1 spectral signatures were removed thanks to QC4
+#> - 10 spectral signatures were removed thanks to QC6
+#> 
+#> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 10:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:45:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:45:05 has been removed thanks to: QC4
+#> The spectral signature of 2024-09-14 12:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6
+#> 
+#> QC4 remove spectral signatures with outliers in the Blue domain
+#> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality
+#> QA remove spectral signatures with low quality based on Wei et al. (2016)
+#> ----
+reflect_data_sr <- wisp_sr_reflectance_data(reflect_data_qc)
+
+fig <- wisp_plot_reflectance_data(
     data = reflect_data_sr,
     legend_TSM = TRUE,
     legend_Chla = TRUE,
@@ -169,6 +203,6 @@ if (interactive()) {
     legend_OWT_class = FALSE,
     legend_OWT_score = FALSE,
     legend_OWT_z_dist = FALSE
-  )
-}
+)
+if (interactive()) print(fig)
 ```

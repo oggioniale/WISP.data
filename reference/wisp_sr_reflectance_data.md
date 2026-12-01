@@ -134,23 +134,67 @@ Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 ## Examples
 
 ``` r
-# \donttest{
-# Requires a valid dataset output from wisp_qc_reflectance_data()
-if (exists("reflect_data_qc")) {
-  reflect_data_sr <- wisp_sr_reflectance_data(
-    qc_data = reflect_data_qc,
-    calc_scatt = TRUE,
-    calc_SPM = TRUE,
-    calc_TUR = TRUE,
-    calc_TSS = TRUE,
-    calc_gons = TRUE,
-    calc_gons740 = TRUE,
-    calc_NDCI = TRUE,
-    calc_mishra = FALSE,
-    calc_dom_wave = TRUE,
-    calc_OWT = TRUE,
-    save_csv = FALSE,
-  )
-}
-# }
+# SR is applied to the output of wisp_qc_reflectance_data()
+reflect_data_qc <- wisp_qc_reflectance_data(wisp_example_data)
+#> 
+#> ----
+#> 19 spectral signatures were removed during QC:
+#> - 8 spectral signatures were removed thanks to QA
+#> - 1 spectral signatures were removed thanks to QC4
+#> - 10 spectral signatures were removed thanks to QC6
+#> 
+#> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 09:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 10:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 10:45:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:00:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:15:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 11:45:05 has been removed thanks to: QC4
+#> The spectral signature of 2024-09-14 12:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6
+#> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA
+#> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6
+#> 
+#> QC4 remove spectral signatures with outliers in the Blue domain
+#> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality
+#> QA remove spectral signatures with low quality based on Wei et al. (2016)
+#> ----
+
+reflect_data_sr <- wisp_sr_reflectance_data(
+  qc_data       = reflect_data_qc,
+  calc_scatt    = TRUE,
+  calc_SPM      = TRUE,
+  calc_TUR      = TRUE,
+  calc_TSS      = TRUE,
+  calc_gons     = TRUE,
+  calc_gons740  = TRUE,
+  calc_NDCI     = TRUE,
+  calc_mishra   = TRUE,
+  calc_dom_wave = TRUE,
+  calc_OWT      = TRUE,
+  save_csv      = FALSE
+)
+reflect_data_sr
+#> # A tibble: 4 × 589
+#>   measurement.id measurement.date    instrument.name measurement.latitude
+#>   <chr>          <dttm>              <chr>                            [°]
+#> 1 579354         2024-09-14 12:00:05 WISPstation012                  43.1
+#> 2 579373         2024-09-14 12:15:05 WISPstation012                  43.1
+#> 3 579391         2024-09-14 12:30:05 WISPstation012                  43.1
+#> 4 579449         2024-09-14 13:15:05 WISPstation012                  43.1
+#> # ℹ 585 more variables: measurement.longitude [°], level2.quality <chr>,
+#> #   ed.selected <chr>, lu.selected <chr>, ld.selected <chr>,
+#> #   waterquality.tsm [g/m^3], Novoa.SPM [g/m^3], Blended.SPM <chr>,
+#> #   Novoa.TUR [NTU], Blended.TUR <chr>, Jiang.TSS [g/m^3], ref_band <chr>,
+#> #   a [1/m], bbp [1/m], waterquality.chla [mg/m^3], Gons.CHL [mg/m^3],
+#> #   Gons740.CHL [mg/m^3], NDCI [1], Mishra.CHL [mg/m^3],
+#> #   scattering.peak [1/sr], band.ratio [1], waterquality.kd [1/m], …
 ```

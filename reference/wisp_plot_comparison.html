@@ -121,21 +121,55 @@ dataset, or <code>"Reflectance comparison: WISPstation vs SR"</code> for two.</p
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">custom_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">FALSE</span>, legend_Chla <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">custom_qc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">TRUE</span>, legend_Chla <span class="op">=</span> <span class="cn">TRUE</span>, legend_Kd <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">custom_sr</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">TRUE</span>, legend_mishra_CHL <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Example data: native, after QC and after SR</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data</span>    <span class="op">&lt;-</span> <span class="va">wisp_example_data</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data_qc</span> <span class="op">&lt;-</span> <span class="fu"><a href="wisp_qc_reflectance_data.html">wisp_qc_reflectance_data</a></span><span class="op">(</span><span class="va">reflect_data</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 19 spectral signatures were removed during QC:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 8 spectral signatures were removed thanks to QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 1 spectral signatures were removed thanks to QC4</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 10 spectral signatures were removed thanks to QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:30:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:00:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:15:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:45:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:00:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:15:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:45:05 has been removed thanks to: QC4</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 12:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QC4 remove spectral signatures with outliers in the Blue domain</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QA remove spectral signatures with low quality based on Wei et al. (2016)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
+<span class="r-in"><span><span class="va">reflect_data_sr</span> <span class="op">&lt;-</span> <span class="fu"><a href="wisp_sr_reflectance_data.html">wisp_sr_reflectance_data</a></span><span class="op">(</span><span class="va">reflect_data_qc</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">fig_comparison</span> <span class="op">&lt;-</span> <span class="fu">wisp_plot_comparison</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    raw_data <span class="op">=</span> <span class="va">reflect_data</span>,</span></span>
-<span class="r-in"><span>    qc_data  <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span></span>
-<span class="r-in"><span>    sr_data  <span class="op">=</span> <span class="va">reflect_data_sr</span>,</span></span>
-<span class="r-in"><span>    raw_args <span class="op">=</span> <span class="va">custom_raw</span>,</span></span>
-<span class="r-in"><span>    qc_args  <span class="op">=</span> <span class="va">custom_qc</span>,</span></span>
-<span class="r-in"><span>    sr_args  <span class="op">=</span> <span class="va">custom_sr</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fig_comparison</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="va">custom_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">FALSE</span>, legend_Chla <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">custom_qc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">TRUE</span>, legend_Chla <span class="op">=</span> <span class="cn">TRUE</span>, legend_Kd <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">custom_sr</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>legend_TSM <span class="op">=</span> <span class="cn">TRUE</span>, legend_mishra_CHL <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fig_comparison</span> <span class="op">&lt;-</span> <span class="fu">wisp_plot_comparison</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  raw_data <span class="op">=</span> <span class="va">reflect_data</span>,</span></span>
+<span class="r-in"><span>  qc_data  <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span></span>
+<span class="r-in"><span>  sr_data  <span class="op">=</span> <span class="va">reflect_data_sr</span>,</span></span>
+<span class="r-in"><span>  raw_args <span class="op">=</span> <span class="va">custom_raw</span>,</span></span>
+<span class="r-in"><span>  qc_args  <span class="op">=</span> <span class="va">custom_qc</span>,</span></span>
+<span class="r-in"><span>  sr_args  <span class="op">=</span> <span class="va">custom_sr</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fig_comparison</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

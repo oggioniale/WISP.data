@@ -176,25 +176,69 @@ and all the extra parameters that were requested. If parameter save_csv is
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Requires a valid dataset output from wisp_qc_reflectance_data()</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/exists.html" class="external-link">exists</a></span><span class="op">(</span><span class="st">"reflect_data_qc"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">reflect_data_sr</span> <span class="op">&lt;-</span> <span class="fu">wisp_sr_reflectance_data</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    qc_data <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span></span>
-<span class="r-in"><span>    calc_scatt <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_SPM <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_TUR <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_TSS <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_gons <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_gons740 <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_NDCI <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_mishra <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>    calc_dom_wave <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    calc_OWT <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    save_csv <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-in"><span><span class="co"># }</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># SR is applied to the output of wisp_qc_reflectance_data()</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data_qc</span> <span class="op">&lt;-</span> <span class="fu"><a href="wisp_qc_reflectance_data.html">wisp_qc_reflectance_data</a></span><span class="op">(</span><span class="va">wisp_example_data</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 19 spectral signatures were removed during QC:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 8 spectral signatures were removed thanks to QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 1 spectral signatures were removed thanks to QC4</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 10 spectral signatures were removed thanks to QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:30:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:00:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:15:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 10:45:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:00:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:15:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 11:45:05 has been removed thanks to: QC4</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 12:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QC4 remove spectral signatures with outliers in the Blue domain</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> QA remove spectral signatures with low quality based on Wei et al. (2016)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">reflect_data_sr</span> <span class="op">&lt;-</span> <span class="fu">wisp_sr_reflectance_data</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  qc_data       <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span></span>
+<span class="r-in"><span>  calc_scatt    <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_SPM      <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_TUR      <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_TSS      <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_gons     <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_gons740  <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_NDCI     <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_mishra   <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_dom_wave <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  calc_OWT      <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  save_csv      <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data_sr</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 589</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   measurement.id measurement.date    instrument.name measurement.latitude</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494;">[°]</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 579354         2024-09-14 <span style="color: #949494;">12:00:05</span> WISPstation012                  43.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 579373         2024-09-14 <span style="color: #949494;">12:15:05</span> WISPstation012                  43.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> 579391         2024-09-14 <span style="color: #949494;">12:30:05</span> WISPstation012                  43.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> 579449         2024-09-14 <span style="color: #949494;">13:15:05</span> WISPstation012                  43.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 585 more variables: measurement.longitude [°], level2.quality &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   ed.selected &lt;chr&gt;, lu.selected &lt;chr&gt;, ld.selected &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   waterquality.tsm [g/m^3], Novoa.SPM [g/m^3], Blended.SPM &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   Novoa.TUR [NTU], Blended.TUR &lt;chr&gt;, Jiang.TSS [g/m^3], ref_band &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   a [1/m], bbp [1/m], waterquality.chla [mg/m^3], Gons.CHL [mg/m^3],</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   Gons740.CHL [mg/m^3], NDCI [1], Mishra.CHL [mg/m^3],</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   scattering.peak [1/sr], band.ratio [1], waterquality.kd [1/m], …</span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

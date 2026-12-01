@@ -4,6 +4,20 @@
 
 ### New features
 
+- New example dataset `wisp_example_data`: the 23 spectral signatures of
+  WISPstation012 (Lake Trasimeno) of 14 September 2024, with the same
+  structure as the output of
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md).
+  The examples of
+  [`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md),
+  [`wisp_sr_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_sr_reflectance_data.md),
+  [`wisp_plot_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_reflectance_data.md),
+  [`wisp_plot_comparison()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_comparison.md)
+  and
+  [`wisp_trend_plot()`](https://oggioniale.github.io/WISP.data/reference/wisp_trend_plot.md)
+  use it, so they run without credentials or an internet connection and
+  no longer stop with `object 'reflect_data' not found`
+  ([\#2](https://github.com/oggioniale/WISP.data/issues/2)).
 - [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
   and
   [`wisp_get_reflectance_multi_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_multi_data.md)
@@ -81,6 +95,22 @@
 
 ### Changes
 
+- `time_from`, `time_to`, `station`, `userid` and `pwd` of
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
+  and
+  [`wisp_get_reflectance_multi_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_multi_data.md)
+  no longer have a `NULL` default: they are required, and R reports a
+  missing argument where the function is called
+  ([\#3](https://github.com/oggioniale/WISP.data/issues/3)).
+- The examples of
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
+  and
+  [`wisp_get_reflectance_multi_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_multi_data.md)
+  use the public demo account of WISPcloud (`userid = "demo"`,
+  `pwd = "demo"`, data of WISPstation001 in July 2018), and the vignette
+  explains how to try the package with the demo account or with
+  `wisp_example_data`
+  ([\#3](https://github.com/oggioniale/WISP.data/issues/3)).
 - All the CSV files are named with dates in the format `YYYYMMDD`:
   [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
   now writes `reflectance_data_20240801.csv` instead of
