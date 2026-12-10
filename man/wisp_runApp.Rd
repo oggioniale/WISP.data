@@ -22,6 +22,11 @@ or more WISP stations (several stations can be selected at once, e.g. when a
 WISPstation changed its ID over time). The spectral signatures are shown in
 the "Spectral signatures" tab (\code{\link[=wisp_plot_comparison]{wisp_plot_comparison()}}) and the temporal
 trend of the parameters in the "Time trend" tab (\code{\link[=wisp_trend_plot]{wisp_trend_plot()}}).
+The irradiance and radiances of the WISPstation (\eqn{E_s}, \eqn{L_u},
+\eqn{L_{sky}}) can be downloaded too (option "Also download irradiance and
+radiances", off by default): they are added to the CSV file, while QC, SR
+and plots use the reflectance computed by Water Insight (see the argument
+\code{include_radiometry} of \code{\link[=wisp_get_reflectance_data]{wisp_get_reflectance_data()}}).
 
 The app can also be opened directly from RStudio: open the file
 \code{R/wisp_runApp.R} of the package source and click "Source" (or run all its

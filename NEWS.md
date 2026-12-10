@@ -2,6 +2,15 @@
 
 ## New features
 
+* `wisp_get_reflectance_data()` and `wisp_get_reflectance_multi_data()` have
+  a new argument `include_radiometry` (default `FALSE`). With `TRUE`, they
+  also download the radiometric measurements of the WISPstation: the
+  downwelling irradiance (columns `ed_350` ... `ed_900`, W/m2/nm), the
+  upwelling radiance (`lu_`, W/m2/nm/sr) and the sky radiance (`ld_`,
+  W/m2/nm/sr). They are given for information: the reflectance is always the
+  one computed by Water Insight and the other functions use only the
+  reflectance (#6). In `wisp_runApp()` the same option is the check box
+  "Also download irradiance and radiances" (off by default).
 * New example dataset `wisp_example_data`: the 23 spectral signatures of
   WISPstation012 (Lake Trasimeno) of 14 September 2024, with the same
   structure as the output of `wisp_get_reflectance_data()`. The examples of

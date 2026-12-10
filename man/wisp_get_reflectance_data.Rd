@@ -12,7 +12,8 @@ wisp_get_reflectance_data(
   userid,
   pwd,
   save_csv = FALSE,
-  out_dir = NULL
+  out_dir = NULL,
+  include_radiometry = FALSE
 )
 }
 \arguments{
@@ -41,12 +42,25 @@ when the data cover more than one day). No file is written if there are no data.
 
 \item{out_dir}{A \code{character}. The directory where the CSV file will be saved.
 Default is \code{NULL}, which saves to a temporary directory (\code{tempdir()}) if \code{save_csv = TRUE}.}
+
+\item{include_radiometry}{A \code{logical}. If \code{TRUE}, the function also
+downloads the radiometric measurements of the WISPstation used by Water
+Insight to compute the reflectance: the downwelling irradiance (\eqn{E_s},
+columns \code{ed_350} ... \code{ed_900}, W/m2/nm), the upwelling radiance
+(\eqn{L_u}, columns \code{lu_350} ... \code{lu_900}, W/m2/nm/sr) and the sky
+radiance (\eqn{L_{sky}}, columns \code{ld_350} ... \code{ld_900}, W/m2/nm/sr). They
+are given for information only: the reflectance (\code{nm_} columns) is always
+the one computed by Water Insight, and the other functions of the package
+use only the reflectance. Default is \code{FALSE} (only the reflectance is
+downloaded).}
 }
 \value{
 A \code{tibble} with measurement id, measurement date, instrument name,
 level2_quality, set of sensor (irradiance and radiances),
 water quality values of TSM, Chla, Kd, and cpc as provided by instrument by default,
-all the reflectance values from 350 to 900 nm.
+all the reflectance values from 350 to 900 nm (columns \code{nm_350} ... \code{nm_900})
+and, if \code{include_radiometry = TRUE}, the irradiance and radiances (columns
+\code{ed_}, \code{lu_} and \code{ld_}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
@@ -110,6 +124,16 @@ reflect_data <- wisp_get_reflectance_data(
   userid    = userid,
   pwd       = pwd,
   save_csv  = FALSE
+)
+
+# reflectance together with the irradiance and radiances of the WISPstation
+reflect_data <- wisp_get_reflectance_data(
+  time_from          = "2018-07-11T09:00",
+  time_to            = "2018-07-11T14:00",
+  station            = "WISPstation001",
+  userid             = userid,
+  pwd                = pwd,
+  include_radiometry = TRUE
 )
 }
 
