@@ -12,7 +12,8 @@ wisp_get_reflectance_multi_data(
   userid,
   pwd,
   save_csv = FALSE,
-  out_dir = NULL
+  out_dir = NULL,
+  include_radiometry = FALSE
 )
 }
 \arguments{
@@ -41,13 +42,18 @@ when the data cover more than one day). No file is written if there are no data.
 
 \item{out_dir}{A \code{character}. The directory where the CSV file will be saved.
 Default is \code{NULL}, which saves to a temporary directory (\code{tempdir()}) if \code{save_csv = TRUE}.}
+
+\item{include_radiometry}{A \code{logical}. If \code{TRUE}, the irradiance and the
+radiances of the WISPstation are downloaded too (columns \code{ed_}, \code{lu_} and
+\code{ld_}): see \code{\link[=wisp_get_reflectance_data]{wisp_get_reflectance_data()}}. Default is \code{FALSE}.}
 }
 \value{
 A \code{tibble} with measurement id, measurement date, instrument name,
 level2_quality, set of sensor (irradiance and radiances),
 water quality values of TSM (Van Der Woerd & Pasterkamp, 2008), Chla
 (Gons et al., 2005), Kd (Gons et al., 1998), and cpc (Simis, 2006) as provided
-by instrument by default, all the reflectance values from 350 to 900 nm.
+by instrument by default, all the reflectance values from 350 to 900 nm
+and, if \code{include_radiometry = TRUE}, the irradiance and radiances.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}

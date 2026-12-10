@@ -60,6 +60,26 @@ reflect_data <- WISP.data::wisp_get_reflectance_multi_data(
 )
 ```
 
+By default only the remote sensing reflectance (Rrs, columns `nm_350` ...
+`nm_900`) is downloaded, as computed by Water Insight from the measurements of
+the WISPstation. With `include_radiometry = TRUE` the irradiance and radiances
+measured by the WISPstation are downloaded too: the downwelling irradiance
+$E_s$ (columns `ed_350` ... `ed_900`, W/m2/nm), the upwelling radiance $L_u$
+(`lu_`, W/m2/nm/sr) and the sky radiance $L_{sky}$ (`ld_`, W/m2/nm/sr). They
+are given for information only: the QC, the SR and the algorithms of the
+package use the reflectance computed by Water Insight.
+
+```{r echo = TRUE, results = 'hide', warning=FALSE, message=FALSE, eval=FALSE}
+reflect_data_radiometry <- WISP.data::wisp_get_reflectance_data(
+  time_from          = "2018-07-11T09:00",
+  time_to            = "2018-07-11T14:00",
+  station            = "WISPstation001",
+  userid             = "demo",
+  pwd                = "demo",
+  include_radiometry = TRUE
+)
+```
+
 ## Quality Check (QC) of the reflectance data
 
 In this function if the `save_csv` parameter is set to `TRUE`, the function

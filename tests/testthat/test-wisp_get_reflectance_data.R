@@ -286,3 +286,83 @@ test_that("wisp_example_data has the structure of wisp_get_reflectance_data()", 
   qc <- suppressMessages(wisp_qc_reflectance_data(wisp_example_data))
   expect_gt(nrow(qc), 0)
 })
+
+
+# The mock response of "mock_radiometry" is the one of "mock_ref_data" with
+# synthetic irradiance and radiances added (not real measurements). The first
+# measurement with reflectance has no radiometry ("None").
+test_that("include_radiometry = TRUE adds the irradiance and radiances", {
+  skip_on_cran()
+
+  with_mock_dir("mock_radiometry", {
+    res <- suppressWarnings(
+      wisp_get_reflectance_data(
+        time_from          = "2024-08-01T09:00",
+        time_to            = "2024-08-01T14:00",
+        station            = "WISPstation012",
+        userid             = "dummy",
+        pwd                = "dummy",
+        include_radiometry = TRUE
+      )
+    )
+  })
+  with_mock_dir("mock_ref_data", {
+    res_default <- suppressWarnings(
+      wisp_get_reflectance_data(
+        time_from = "2024-08-01T09:00",
+        time_to   = "2024-08-01T14:00",
+        station   = "WISPstation012",
+        userid    = "dummy",
+        pwd       = "dummy"
+      )
+    )
+  })
+
+  # the default output has no radiometry
+  expect_false(any(grepl("^(ed|lu|ld)_", names(res_default))))
+
+  # one column per wavelength for each quantity, after the reflectance
+  for (prefix in c("nm_", "ed_", "lu_", "ld_")) {
+    expect_equal(grep(paste0("^", prefix), names(res), value = TRUE), paste0(prefix, 350:900))
+  }
+  expect_lt(match("nm_900", names(res)), match("ed_350", names(res)))
+
+  # units
+  expect_match(format(res$ed_350[1]), "W/(m^2*nm)", fixed = TRUE)
+  expect_match(format(res$lu_350[1]), "W/(m^2*nm*sr)", fixed = TRUE)
+  expect_match(format(res$ld_350[1]), "W/(m^2*nm*sr)", fixed = TRUE)
+
+  # the reflectance and the other columns are the same as without radiometry
+  expect_equal(res[names(res_default)], res_default)
+
+  # values of a measurement with radiometry, NA without radiometry
+  has_refl <- !is.na(as.numeric(res$nm_550))
+  expect_true(all(is.na(as.numeric(res$ed_550[!has_refl]))))
+  expect_equal(sum(is.na(as.numeric(res$ed_550[has_refl]))), 1)
+  expect_equal(as.numeric(res$ed_350[has_refl][2]), 1)
+  expect_equal(as.numeric(res$ld_900[has_refl][2]), 0.05 - 550 / 2e4)
+
+  # QC and SR work with the radiometry columns, which are kept unchanged
+  qc <- suppressMessages(wisp_qc_reflectance_data(res))
+  if (!is.null(qc)) {
+    expect_true(all(c("ed_350", "lu_900", "ld_550") %in% names(qc)))
+    sr <- suppressMessages(wisp_sr_reflectance_data(qc))
+    expect_equal(sr$ed_550, qc$ed_550)
+  }
+})
+
+test_that("include_radiometry must be TRUE or FALSE", {
+  expect_error(
+    wisp_get_reflectance_data(
+      time_from = "2024-08-01T09:00", time_to = "2024-08-01T14:00",
+      station = "WISPstation012", userid = "dummy", pwd = "dummy",
+      include_radiometry = "yes"
+    ),
+    "include_radiometry"
+  )
+})
+
+test_that(".wisp_api_include requests the radiometry only if asked", {
+  expect_false(grepl("ed.irradiance", .wisp_api_include()))
+  expect_match(.wisp_api_include(TRUE), "level2.reflectance,ed.irradiance,lu.radiance,ld.radiance$")
+})

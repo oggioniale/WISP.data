@@ -27,16 +27,27 @@
 #' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
+#' @param include_radiometry A `logical`. If `TRUE`, the function also
+#' downloads the radiometric measurements of the WISPstation used by Water
+#' Insight to compute the reflectance: the downwelling irradiance (\eqn{E_s},
+#' columns `ed_350` ... `ed_900`, W/m2/nm), the upwelling radiance
+#' (\eqn{L_u}, columns `lu_350` ... `lu_900`, W/m2/nm/sr) and the sky
+#' radiance (\eqn{L_{sky}}, columns `ld_350` ... `ld_900`, W/m2/nm/sr). They
+#' are given for information only: the reflectance (`nm_` columns) is always
+#' the one computed by Water Insight, and the other functions of the package
+#' use only the reflectance. Default is `FALSE` (only the reflectance is
+#' downloaded).
 #' @return A `tibble` with measurement id, measurement date, instrument name,
 #' level2_quality, set of sensor (irradiance and radiances),
 #' water quality values of TSM, Chla, Kd, and cpc as provided by instrument by default,
-#' all the reflectance values from 350 to 900 nm.
+#' all the reflectance values from 350 to 900 nm (columns `nm_350` ... `nm_900`)
+#' and, if `include_radiometry = TRUE`, the irradiance and radiances (columns
+#' `ed_`, `lu_` and `ld_`).
 #' @author Alessandro Oggioni, phD <alessandro.oggioni@cnr.it>
 #' @author Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 #' @importFrom httr2 request req_url_query req_auth_basic req_perform resp_body_string
 #' @importFrom tibble as_tibble
 #' @importFrom dplyr slice mutate across rename_with
-#' @importFrom tidyr unnest_wider
 #' @importFrom lubridate as_datetime
 #' @importFrom units set_units
 #' @importFrom utils read.csv read.table
@@ -95,8 +106,18 @@
 #'   pwd       = pwd,
 #'   save_csv  = FALSE
 #' )
+#'
+#' # reflectance together with the irradiance and radiances of the WISPstation
+#' reflect_data <- wisp_get_reflectance_data(
+#'   time_from          = "2018-07-11T09:00",
+#'   time_to            = "2018-07-11T14:00",
+#'   station            = "WISPstation001",
+#'   userid             = userid,
+#'   pwd                = pwd,
+#'   include_radiometry = TRUE
+#' )
 #' }
-#' 
+#'
 ### wisp_get_reflectance_data
 wisp_get_reflectance_data <- function(
     version   = "1.0",
@@ -106,8 +127,10 @@ wisp_get_reflectance_data <- function(
     userid,
     pwd,
     save_csv  = FALSE,
-    out_dir   = NULL
+    out_dir   = NULL,
+    include_radiometry = FALSE
 ) {
+  .wisp_check_flag(include_radiometry, "include_radiometry")
   .wisp_check_datetime(time_from, "time_from")
   .wisp_check_datetime(time_to, "time_to")
 
@@ -124,7 +147,7 @@ wisp_get_reflectance_data <- function(
 
   # data request (one request for each station)
   queries <- lapply(station, function(st) {
-    .wisp_query(version, time_from, time_to, st, userid, pwd)
+    .wisp_query(version, time_from, time_to, st, userid, pwd, include_radiometry)
   })
   valid_list <- lapply(queries, function(q) .wisp_valid_rows(q$data))
   has_data <- vapply(valid_list, any, logical(1))
@@ -166,33 +189,43 @@ wisp_get_reflectance_data <- function(
   queries <- queries[has_data]
   valid_list <- valid_list[has_data]
 
-  wavelengths_list <- lapply(seq_along(queries), function(i) {
-    .wisp_wavelengths(
-      units_label = queries[[i]]$reflectance_units,
-      n_bands     = max(lengths(queries[[i]]$data$level2.reflectance[valid_list[[i]]]))
-    )
+  # spectral fields of the request (reflectance and, if requested, the
+  # irradiance and radiances) and their wavelengths, read from the units row
+  fields <- .wisp_spectral_fields[.wisp_spectral_fields$field %in% names(queries[[1]]$units), ]
+  wavelengths <- lapply(fields$field, function(f) {
+    wl_list <- lapply(seq_along(queries), function(i) {
+      .wisp_wavelengths(
+        units_label = queries[[i]]$units[[f]],
+        values      = queries[[i]]$data[[f]][valid_list[[i]]],
+        what        = fields$name[fields$field == f]
+      )
+    })
+    if (!all(vapply(wl_list, identical, logical(1), wl_list[[1]]))) {
+      stop(
+        "The stations ", paste(station, collapse = ", "),
+        " provide ", fields$name[fields$field == f],
+        " data at different wavelengths: request them separately.",
+        call. = FALSE
+      )
+    }
+    wl_list[[1]]
   })
-  wavelengths <- wavelengths_list[[1]]
-  if (!all(vapply(wavelengths_list, identical, logical(1), wavelengths))) {
-    stop(
-      "The stations ", paste(station, collapse = ", "),
-      " provide reflectance data at different wavelengths: request them separately.",
-      call. = FALSE
-    )
-  }
+  names(wavelengths) <- fields$field
 
   df <- dplyr::bind_rows(lapply(queries, function(q) q$data))
 
-  reflectance_data_tbl <- tibble::as_tibble(df) |>
-    tidyr::unnest_wider(col = level2.reflectance, names_sep = "_") |>
+  # one column for each wavelength, e.g. nm_350 ... nm_900 (with units)
+  spectra_tbl <- dplyr::bind_cols(lapply(seq_len(nrow(fields)), function(k) {
+    .wisp_spectra_columns(
+      values      = df[[fields$field[k]]],
+      wavelengths = wavelengths[[fields$field[k]]],
+      prefix      = fields$prefix[k],
+      unit        = fields$unit[k]
+    )
+  }))
+
+  reflectance_data_tbl <- tibble::as_tibble(df[, setdiff(names(df), fields$field), drop = FALSE]) |>
     dplyr::mutate(
-      dplyr::across(
-        dplyr::starts_with("level2.reflectance_"),
-        ~ {
-          val <- as.numeric(ifelse(.x == "None" | .x == "", NA, .x))
-          suppressWarnings(units::set_units(val, "1/sr"))
-        }
-      ),
       dplyr::across(
         dplyr::starts_with("waterquality."),
         ~ as.numeric(ifelse(.x == "None" | .x == "", NA, as.character(.x)))
@@ -206,10 +239,7 @@ wisp_get_reflectance_data <- function(
       waterquality.cpc = units::set_units(waterquality.cpc, "mg/m3"),
       level2.quality = as.character(level2.quality)
     ) |>
-    dplyr::rename_with(
-      ~ paste0("nm_", wavelengths),
-      dplyr::starts_with("level2.reflectance_")
-    ) |>
+    dplyr::bind_cols(spectra_tbl) |>
     dplyr::arrange(measurement.date)
 
   # create output csv file
@@ -232,29 +262,54 @@ wisp_get_reflectance_data <- function(
 #' @noRd
 .wisp_api_url <- "https://wispcloud.waterinsight.nl/api/query"
 
-#' Fields requested to the WISPcloud API
+#' Spectral fields of the WISPcloud API
+#' A `data.frame` with one row per spectral field: `field` (name in the API),
+#' `prefix` (prefix of the output columns, followed by the wavelength),
+#' `unit` (units of the values, for `units::set_units()`), `name` (used in
+#' the messages) and `radiometry` (`TRUE` for the fields downloaded only with
+#' `include_radiometry = TRUE`).
 #' @noRd
-.wisp_api_include <- paste(
-  c(
+.wisp_spectral_fields <- data.frame(
+  field      = c("level2.reflectance", "ed.irradiance", "lu.radiance", "ld.radiance"),
+  prefix     = c("nm_", "ed_", "lu_", "ld_"),
+  unit       = c("1/sr", "W/m2/nm", "W/m2/nm/sr", "W/m2/nm/sr"),
+  name       = c("reflectance", "irradiance (Ed)", "upwelling radiance (Lu)", "sky radiance (Ld)"),
+  radiometry = c(FALSE, TRUE, TRUE, TRUE),
+  stringsAsFactors = FALSE
+)
+
+#' Fields requested to the WISPcloud API
+#' @param include_radiometry A `logical`. If `TRUE`, the irradiance and the
+#'   radiances are requested too.
+#' @return A `character` string with the comma-separated fields.
+#' @noRd
+.wisp_api_include <- function(include_radiometry = FALSE) {
+  fields <- c(
     "measurement.id", "measurement.date", "instrument.name",
     "measurement.latitude", "measurement.longitude", "level2.quality",
     "ed.selected", "lu.selected", "ld.selected", "waterquality.tsm",
     "waterquality.chla", "waterquality.kd", "waterquality.cpc",
     "level2.reflectance"
-  ),
-  collapse = ","
-)
+  )
+  if (isTRUE(include_radiometry)) {
+    fields <- c(fields, .wisp_spectral_fields$field[.wisp_spectral_fields$radiometry])
+  }
+  paste(fields, collapse = ",")
+}
 
 #' Perform a GetData request to the WISPcloud API
-#' @param version,time_from,time_to,station,userid,pwd See
+#' @param version,time_from,time_to,station,userid,pwd,include_radiometry See
 #'   `wisp_get_reflectance_data()`. If `station` is `NULL` the request is
 #'   made for all the stations available to the user.
 #' @return A `list` with `data` (a `data.frame` with one row per measurement,
-#'   without the units row, and `level2.reflectance` split into a list
-#'   column) and `reflectance_units` (the units label of the reflectance
-#'   column, e.g. `"[1/sr for wavelength [350..900] in 1nm steps]"`).
+#'   without the units row, and each spectral field, e.g.
+#'   `level2.reflectance`, split into a list column), `units` (a named
+#'   `character` vector with the units label of each spectral field, e.g.
+#'   `"[1/sr for wavelength [350..900] in 1nm steps]"`) and
+#'   `reflectance_units` (the units label of the reflectance).
 #' @noRd
-.wisp_query <- function(version, time_from, time_to, station, userid, pwd) {
+.wisp_query <- function(version, time_from, time_to, station, userid, pwd,
+                        include_radiometry = FALSE) {
   response <- httr2::request(.wisp_api_url) |>
     httr2::req_url_query(
       SERVICE = "data",
@@ -262,7 +317,7 @@ wisp_get_reflectance_data <- function(
       REQUEST = "GetData",
       INSTRUMENT = station,
       TIME = paste(time_from, time_to, sep = ","),
-      INCLUDE = .wisp_api_include
+      INCLUDE = .wisp_api_include(include_radiometry)
     ) |>
     httr2::req_auth_basic(userid, pwd) |>
     httr2::req_perform()
@@ -272,12 +327,46 @@ wisp_get_reflectance_data <- function(
   df <- read.table(text = spectral_data, sep = "\t", header = TRUE, stringsAsFactors = FALSE)
 
   # the first row contains the units of measurement
-  reflectance_units <- if (nrow(df) >= 1) as.character(df$level2.reflectance[1]) else NA_character_
+  fields <- intersect(.wisp_spectral_fields$field, names(df))
+  units_labels <- vapply(fields, function(f) {
+    if (nrow(df) >= 1) as.character(df[[f]][1]) else NA_character_
+  }, character(1))
   df <- df[-1, , drop = FALSE]
   rownames(df) <- NULL
 
-  df$level2.reflectance <- strsplit(gsub("\\[|\\]", "", df$level2.reflectance), ",")
-  list(data = df, reflectance_units = reflectance_units)
+  # each spectrum "[v1,v2,...]" becomes a vector of values
+  for (f in fields) {
+    df[[f]] <- strsplit(gsub("\\[|\\]", "", as.character(df[[f]])), ",")
+  }
+  list(
+    data = df,
+    units = units_labels,
+    reflectance_units = unname(units_labels["level2.reflectance"])
+  )
+}
+
+#' Spectra as one column per wavelength
+#' @param values A `list` with one spectrum (a `character` vector) per
+#'   measurement, as returned in `data` by `.wisp_query()`.
+#' @param wavelengths A `numeric` vector with the wavelengths (nm).
+#' @param prefix A `character`. Prefix of the column names, e.g. `"nm_"`.
+#' @param unit A `character`. Units of the values, e.g. `"1/sr"`.
+#' @return A `tibble` with one row per measurement and one column per
+#'   wavelength (with units). Measurements without a complete spectrum (e.g.
+#'   `"None"`) get `NA` values.
+#' @noRd
+.wisp_spectra_columns <- function(values, wavelengths, prefix, unit) {
+  n <- length(wavelengths)
+  m <- matrix(NA_real_, nrow = length(values), ncol = n)
+  for (i in seq_along(values)) {
+    if (length(values[[i]]) == n) {
+      m[i, ] <- suppressWarnings(as.numeric(values[[i]]))
+    }
+  }
+  colnames(m) <- paste0(prefix, wavelengths)
+  out <- tibble::as_tibble(as.data.frame(m))
+  out[] <- lapply(out, function(x) units::set_units(x, unit, mode = "standard"))
+  out
 }
 
 #' Identify the measurements that contain a reflectance spectrum
@@ -295,15 +384,22 @@ wisp_get_reflectance_data <- function(
   id_ok & refl_ok
 }
 
-#' Wavelengths of the reflectance spectrum
-#' @param units_label A `character`. The units label of the reflectance
+#' Wavelengths of a spectrum
+#' @param units_label A `character`. The units label of the spectral
 #'   column returned by the API, e.g.
 #'   `"[1/sr for wavelength [350..900] in 1nm steps]"`.
-#' @param n_bands An `integer`. The number of reflectance values per spectrum.
+#' @param n_bands An `integer`. The number of values per spectrum. If `NULL`,
+#'   it is computed from `values`.
+#' @param values A `list` with the spectra of the measurements (used only if
+#'   `n_bands` is `NULL`). If no spectrum is available (e.g. all `"None"`),
+#'   the wavelengths of the label are used.
+#' @param what A `character`. The name of the spectral field, used in the
+#'   error message.
 #' @return A `numeric` vector of wavelengths (nm). If the label cannot be
 #'   parsed, the WISPstation default 350-900 nm (1 nm step) is used.
 #' @noRd
-.wisp_wavelengths <- function(units_label, n_bands) {
+.wisp_wavelengths <- function(units_label, n_bands = NULL, values = NULL,
+                              what = "reflectance") {
   wavelengths <- 350:900
   if (length(units_label) == 1 && !is.na(units_label)) {
     m <- regmatches(
@@ -314,15 +410,34 @@ wisp_get_reflectance_data <- function(
       wavelengths <- seq(as.numeric(m[2]), as.numeric(m[3]), by = as.numeric(m[4]))
     }
   }
+  if (is.null(n_bands)) {
+    # spectra with one value only are "None" (no measurement)
+    n_values <- lengths(values)
+    n_values <- n_values[n_values > 1]
+    if (length(n_values) == 0) return(wavelengths)
+    n_bands <- max(n_values)
+  }
   if (length(wavelengths) != n_bands) {
     stop(
-      "The number of reflectance values returned by the API (", n_bands,
+      "The number of ", what, " values returned by the API (", n_bands,
       ") does not match the expected wavelengths (", min(wavelengths), "-",
       max(wavelengths), " nm, ", length(wavelengths), " bands).",
       call. = FALSE
     )
   }
   wavelengths
+}
+
+#' Check a logical argument
+#' @param x The value to check.
+#' @param arg A `character`. The argument name used in the error message.
+#' @return `x`, invisibly. Raises an error if `x` is not `TRUE` or `FALSE`.
+#' @noRd
+.wisp_check_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1 || is.na(x)) {
+    stop("'", arg, "' must be TRUE or FALSE.", call. = FALSE)
+  }
+  invisible(x)
 }
 
 #' Check a date-time argument
@@ -430,11 +545,15 @@ wisp_get_reflectance_data <- function(
 #' when the data cover more than one day). No file is written if there are no data.
 #' @param out_dir A `character`. The directory where the CSV file will be saved.
 #' Default is `NULL`, which saves to a temporary directory (`tempdir()`) if `save_csv = TRUE`.
+#' @param include_radiometry A `logical`. If `TRUE`, the irradiance and the
+#' radiances of the WISPstation are downloaded too (columns `ed_`, `lu_` and
+#' `ld_`): see [wisp_get_reflectance_data()]. Default is `FALSE`.
 #' @return A `tibble` with measurement id, measurement date, instrument name,
 #' level2_quality, set of sensor (irradiance and radiances),
-#' water quality values of TSM (Van Der Woerd & Pasterkamp, 2008), Chla 
-#' (Gons et al., 2005), Kd (Gons et al., 1998), and cpc (Simis, 2006) as provided 
-#' by instrument by default, all the reflectance values from 350 to 900 nm.
+#' water quality values of TSM (Van Der Woerd & Pasterkamp, 2008), Chla
+#' (Gons et al., 2005), Kd (Gons et al., 1998), and cpc (Simis, 2006) as provided
+#' by instrument by default, all the reflectance values from 350 to 900 nm
+#' and, if `include_radiometry = TRUE`, the irradiance and radiances.
 #' @author Alessandro Oggioni, phD <alessandro.oggioni@cnr.it>
 #' @author Nicola Ghirardi, phD <nicola.ghirardi@cnr.it>
 #' @importFrom dplyr bind_rows select
@@ -484,10 +603,12 @@ wisp_get_reflectance_multi_data <- function(
     userid,
     pwd,
     save_csv  = FALSE,
-    out_dir   = NULL
+    out_dir   = NULL,
+    include_radiometry = FALSE
 ) {
   .wisp_check_datetime(time_from, "time_from")
   .wisp_check_datetime(time_to, "time_to")
+  .wisp_check_flag(include_radiometry, "include_radiometry")
 
   from_time <- sub(".*T", "", time_from)
   to_time   <- sub(".*T", "", time_to)
@@ -520,7 +641,8 @@ wisp_get_reflectance_multi_data <- function(
         station   = station,
         userid    = userid,
         pwd       = pwd,
-        save_csv  = FALSE
+        save_csv  = FALSE,
+        include_radiometry = include_radiometry
       )
     }, error = function(e) {
       message(sprintf(

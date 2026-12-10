@@ -52,14 +52,18 @@
 #' `character`). End date of the export.
 #' @param do_sr A `logical`. Whether Sky-glint Removal was applied.
 #' @param do_qc A `logical`. Whether Quality Control was applied.
+#' @param include_radiometry A `logical`. Whether the irradiance and radiances
+#' were downloaded too (`"_radiometry"` is added to the name).
 #' @return A single `character` string with the CSV filename. The dates are
 #' written as `YYYYMMDD`, like the CSV files written by the other functions
 #' (only one date if `date_from` and `date_to` are the same day), e.g.
 #' `"wisp_reflectance_WISPstation012_20240901_qc.csv"` or
-#' `"wisp_reflectance_WISPstation012_20240901_20240930_qc.csv"`.
+#' `"wisp_reflectance_WISPstation012_20240901_20240930_qc_radiometry.csv"`.
 #' @noRd
-.wisp_build_download_filename <- function(station, date_from, date_to, do_sr, do_qc) {
+.wisp_build_download_filename <- function(station, date_from, date_to, do_sr, do_qc,
+                                          include_radiometry = FALSE) {
   suffix <- if (isTRUE(do_sr)) "sr" else if (isTRUE(do_qc)) "qc" else "raw"
+  if (isTRUE(include_radiometry)) suffix <- paste0(suffix, "_radiometry")
   dates <- format(as.Date(c(date_from, date_to)), "%Y%m%d")
   date_label <- if (identical(dates[1], dates[2])) dates[1] else paste(dates, collapse = "_")
   paste0(
@@ -149,6 +153,11 @@
 #' WISPstation changed its ID over time). The spectral signatures are shown in
 #' the "Spectral signatures" tab ([wisp_plot_comparison()]) and the temporal
 #' trend of the parameters in the "Time trend" tab ([wisp_trend_plot()]).
+#' The irradiance and radiances of the WISPstation (\eqn{E_s}, \eqn{L_u},
+#' \eqn{L_{sky}}) can be downloaded too (option "Also download irradiance and
+#' radiances", off by default): they are added to the CSV file, while QC, SR
+#' and plots use the reflectance computed by Water Insight (see the argument
+#' `include_radiometry` of [wisp_get_reflectance_data()]).
 #'
 #' The app can also be opened directly from RStudio: open the file
 #' `R/wisp_runApp.R` of the package source and click "Source" (or run all its
@@ -212,7 +221,19 @@ wisp_runApp <- function(
           ),
           
           hr(),
-          
+
+          checkboxInput(
+            "include_radiometry",
+            "Also download irradiance and radiances (Ed, Lu, Lsky)",
+            FALSE
+          ),
+          helpText(
+            "Added to the CSV file for information only: QC, SR and plots",
+            "use the reflectance computed by Water Insight."
+          ),
+
+          hr(),
+
           checkboxInput("do_qc", "Apply Quality Control (QC)", TRUE),
           actionButton("qc_options_btn", "QC options"),
           
@@ -538,7 +559,8 @@ wisp_runApp <- function(
             time_to   = time_to,
             station   = input$station,
             userid    = creds$userid,
-            pwd       = creds$pwd
+            pwd       = creds$pwd,
+            include_radiometry = isTRUE(input$include_radiometry)
           ),
           message = function(m) {
             user_message(paste(user_message(), m$message, sep = "\n"))
@@ -718,7 +740,8 @@ wisp_runApp <- function(
             date_from = input$date_from,
             date_to   = input$date_to,
             do_sr     = input$do_sr,
-            do_qc     = input$do_qc
+            do_qc     = input$do_qc,
+            include_radiometry = input$include_radiometry
           )
         },
         content = function(file) {

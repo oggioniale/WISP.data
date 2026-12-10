@@ -75,10 +75,7 @@ importFrom(stats,
   setNames
 )
 importFrom(tibble,as_tibble)
-importFrom(tidyr,
-  pivot_longer,
-  unnest_wider
-)
+importFrom(tidyr,pivot_longer)
 importFrom(tidyselect,matches)
 importFrom(units,
   drop_units,

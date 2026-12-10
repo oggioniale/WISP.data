@@ -144,3 +144,15 @@ test_that(".wisp_default_trend_dataset prefers SR, then QC, then raw data", {
   expect_equal(.wisp_default_trend_dataset(list(raw = df, qc = NULL, sr = NULL)), "raw")
   expect_null(.wisp_default_trend_dataset(list(raw = NULL, qc = NULL, sr = NULL)))
 })
+
+test_that(".wisp_build_download_filename marks the files with radiometry", {
+  fname <- .wisp_build_download_filename(
+    station   = "WISPstation012",
+    date_from = "2024-09-01",
+    date_to   = "2024-09-01",
+    do_sr     = TRUE,
+    do_qc     = TRUE,
+    include_radiometry = TRUE
+  )
+  expect_equal(fname, "wisp_reflectance_WISPstation012_20240901_sr_radiometry.csv")
+})
