@@ -113,6 +113,30 @@ times must be given in the format <code>"YYYY-MM-DDTHH:MM"</code>
 <span>  save_csv  <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  out_dir   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>By default only the remote sensing reflectance (Rrs, columns
+<code>nm_350</code> … <code>nm_900</code>) is downloaded, as computed by
+Water Insight from the measurements of the WISPstation. With
+<code>include_radiometry = TRUE</code> the irradiance and radiances
+measured by the WISPstation are downloaded too: the downwelling
+irradiance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>s</mi></msub><annotation encoding="application/x-tex">E_s</annotation></semantics></math>
+(columns <code>ed_350</code> … <code>ed_900</code>, W/m2/nm), the
+upwelling radiance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>u</mi></msub><annotation encoding="application/x-tex">L_u</annotation></semantics></math>
+(<code>lu_</code>, W/m2/nm/sr) and the sky radiance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mrow><mi>s</mi><mi>k</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">L_{sky}</annotation></semantics></math>
+(<code>ld_</code>, W/m2/nm/sr). They are given for information only: the
+QC, the SR and the algorithms of the package use the reflectance
+computed by Water Insight.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">reflect_data_radiometry</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_get_reflectance_data.html">wisp_get_reflectance_data</a></span><span class="op">(</span></span>
+<span>  time_from          <span class="op">=</span> <span class="st">"2018-07-11T09:00"</span>,</span>
+<span>  time_to            <span class="op">=</span> <span class="st">"2018-07-11T14:00"</span>,</span>
+<span>  station            <span class="op">=</span> <span class="st">"WISPstation001"</span>,</span>
+<span>  userid             <span class="op">=</span> <span class="st">"demo"</span>,</span>
+<span>  pwd                <span class="op">=</span> <span class="st">"demo"</span>,</span>
+<span>  include_radiometry <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="quality-check-qc-of-the-reflectance-data">Quality Check (QC) of the reflectance data<a class="anchor" aria-label="anchor" href="#quality-check-qc-of-the-reflectance-data"></a>
@@ -170,7 +194,7 @@ computes dominant wavelength and Hue Angle</li>
 <strong>calc_OWT</strong> (logical): if <code>TRUE</code>, computes
 Optical Water Type classification</li>
 </ul>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data_qc</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_qc_reflectance_data.html">wisp_qc_reflectance_data</a></span><span class="op">(</span></span>
 <span>  data           <span class="op">=</span> <span class="va">reflect_data</span>,</span>
 <span>  maxPeak        <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -293,7 +317,7 @@ computes dominant wavelength and Hue Angle</li>
 <strong>calc_OWT</strong> (logical): if <code>TRUE</code>, computes
 Optical Water Type classification</li>
 </ul>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reflect_data_sr</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_sr_reflectance_data.html">wisp_sr_reflectance_data</a></span><span class="op">(</span></span>
 <span>  qc_data       <span class="op">=</span> <span class="va">reflect_data_qc</span>,</span>
 <span>  calc_scatt    <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -316,7 +340,7 @@ Optical Water Type classification</li>
 <p>In this function, you can set to <code>TRUE</code> for the parameters
 you want to display in the legend for each of the three plots (raw, QC,
 SR).</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">custom_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  legend_TSM  <span class="op">=</span> <span class="cn">TRUE</span>, </span>
 <span>  legend_Chla <span class="op">=</span> <span class="cn">TRUE</span>, </span>
@@ -402,7 +426,7 @@ ribbon (standard deviation)</li>
 <strong>merge_plot</strong> (logical): if <code>TRUE</code>,
 parameters sharing the same unit are overlaid in a single plot</li>
 </ul>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fig_trend</span> <span class="op">&lt;-</span> <span class="fu">WISP.data</span><span class="fu">::</span><span class="fu"><a href="../reference/wisp_trend_plot.html">wisp_trend_plot</a></span><span class="op">(</span></span>
 <span>  data       <span class="op">=</span> <span class="va">reflect_data_sr</span>,</span>
 <span>  params     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"TSM"</span>, <span class="st">"Chla"</span>, <span class="st">"Novoa_SPM"</span>, <span class="st">"Mishra_CHL"</span><span class="op">)</span>,</span>

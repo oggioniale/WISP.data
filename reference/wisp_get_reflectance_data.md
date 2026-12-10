@@ -21,7 +21,8 @@ wisp_get_reflectance_data(
   userid,
   pwd,
   save_csv = FALSE,
-  out_dir = NULL
+  out_dir = NULL,
+  include_radiometry = FALSE
 )
 ```
 
@@ -71,12 +72,26 @@ wisp_get_reflectance_data(
   ([`tempdir()`](https://rdrr.io/r/base/tempfile.html)) if
   `save_csv = TRUE`.
 
+- include_radiometry:
+
+  A `logical`. If `TRUE`, the function also downloads the radiometric
+  measurements of the WISPstation used by Water Insight to compute the
+  reflectance: the downwelling irradiance (\\E_s\\, columns `ed_350` ...
+  `ed_900`, W/m2/nm), the upwelling radiance (\\L_u\\, columns `lu_350`
+  ... `lu_900`, W/m2/nm/sr) and the sky radiance (\\L\_{sky}\\, columns
+  `ld_350` ... `ld_900`, W/m2/nm/sr). They are given for information
+  only: the reflectance (`nm_` columns) is always the one computed by
+  Water Insight, and the other functions of the package use only the
+  reflectance. Default is `FALSE` (only the reflectance is downloaded).
+
 ## Value
 
 A `tibble` with measurement id, measurement date, instrument name,
 level2_quality, set of sensor (irradiance and radiances), water quality
 values of TSM, Chla, Kd, and cpc as provided by instrument by default,
-all the reflectance values from 350 to 900 nm.
+all the reflectance values from 350 to 900 nm (columns `nm_350` ...
+`nm_900`) and, if `include_radiometry = TRUE`, the irradiance and
+radiances (columns `ed_`, `lu_` and `ld_`).
 
 ## Author
 
@@ -136,6 +151,16 @@ reflect_data <- wisp_get_reflectance_data(
   userid    = userid,
   pwd       = pwd,
   save_csv  = FALSE
+)
+
+# reflectance together with the irradiance and radiances of the WISPstation
+reflect_data <- wisp_get_reflectance_data(
+  time_from          = "2018-07-11T09:00",
+  time_to            = "2018-07-11T14:00",
+  station            = "WISPstation001",
+  userid             = userid,
+  pwd                = pwd,
+  include_radiometry = TRUE
 )
 } # }
 ```

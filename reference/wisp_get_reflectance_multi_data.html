@@ -63,7 +63,8 @@ all retrieved data into a single, coherent tibble.</p>
 <span>  <span class="va">userid</span>,</span>
 <span>  <span class="va">pwd</span>,</span>
 <span>  save_csv <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  out_dir <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  out_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_radiometry <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -112,6 +113,12 @@ when the data cover more than one day). No file is written if there are no data.
 <dd><p>A <code>character</code>. The directory where the CSV file will be saved.
 Default is <code>NULL</code>, which saves to a temporary directory (<code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>) if <code>save_csv = TRUE</code>.</p></dd>
 
+
+<dt id="arg-include-radiometry">include_radiometry<a class="anchor" aria-label="anchor" href="#arg-include-radiometry"></a></dt>
+<dd><p>A <code>logical</code>. If <code>TRUE</code>, the irradiance and the
+radiances of the WISPstation are downloaded too (columns <code>ed_</code>, <code>lu_</code> and
+<code>ld_</code>): see <code><a href="wisp_get_reflectance_data.html">wisp_get_reflectance_data()</a></code>. Default is <code>FALSE</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -119,7 +126,8 @@ Default is <code>NULL</code>, which saves to a temporary directory (<code><a hre
 level2_quality, set of sensor (irradiance and radiances),
 water quality values of TSM (Van Der Woerd &amp; Pasterkamp, 2008), Chla
 (Gons et al., 2005), Kd (Gons et al., 1998), and cpc (Simis, 2006) as provided
-by instrument by default, all the reflectance values from 350 to 900 nm.</p>
+by instrument by default, all the reflectance values from 350 to 900 nm
+and, if <code>include_radiometry = TRUE</code>, the irradiance and radiances.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>

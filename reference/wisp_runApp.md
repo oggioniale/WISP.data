@@ -7,6 +7,12 @@ spectral signatures are shown in the "Spectral signatures" tab
 ([`wisp_plot_comparison()`](https://oggioniale.github.io/WISP.data/reference/wisp_plot_comparison.md))
 and the temporal trend of the parameters in the "Time trend" tab
 ([`wisp_trend_plot()`](https://oggioniale.github.io/WISP.data/reference/wisp_trend_plot.md)).
+The irradiance and radiances of the WISPstation (\\E_s\\, \\L_u\\,
+\\L\_{sky}\\) can be downloaded too (option "Also download irradiance
+and radiances", off by default): they are added to the CSV file, while
+QC, SR and plots use the reflectance computed by Water Insight (see the
+argument `include_radiometry` of
+[`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)).
 
 The app can also be opened directly from RStudio: open the file
 `R/wisp_runApp.R` of the package source and click "Source" (or run all

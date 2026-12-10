@@ -75,7 +75,8 @@ parameters natively computed by the WISPstation, including: TSM
 <span>  <span class="va">userid</span>,</span>
 <span>  <span class="va">pwd</span>,</span>
 <span>  save_csv <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  out_dir <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  out_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_radiometry <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -124,13 +125,28 @@ when the data cover more than one day). No file is written if there are no data.
 <dd><p>A <code>character</code>. The directory where the CSV file will be saved.
 Default is <code>NULL</code>, which saves to a temporary directory (<code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>) if <code>save_csv = TRUE</code>.</p></dd>
 
+
+<dt id="arg-include-radiometry">include_radiometry<a class="anchor" aria-label="anchor" href="#arg-include-radiometry"></a></dt>
+<dd><p>A <code>logical</code>. If <code>TRUE</code>, the function also
+downloads the radiometric measurements of the WISPstation used by Water
+Insight to compute the reflectance: the downwelling irradiance (\(E_s\),
+columns <code>ed_350</code> ... <code>ed_900</code>, W/m2/nm), the upwelling radiance
+(\(L_u\), columns <code>lu_350</code> ... <code>lu_900</code>, W/m2/nm/sr) and the sky
+radiance (\(L_{sky}\), columns <code>ld_350</code> ... <code>ld_900</code>, W/m2/nm/sr). They
+are given for information only: the reflectance (<code>nm_</code> columns) is always
+the one computed by Water Insight, and the other functions of the package
+use only the reflectance. Default is <code>FALSE</code> (only the reflectance is
+downloaded).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>tibble</code> with measurement id, measurement date, instrument name,
 level2_quality, set of sensor (irradiance and radiances),
 water quality values of TSM, Chla, Kd, and cpc as provided by instrument by default,
-all the reflectance values from 350 to 900 nm.</p>
+all the reflectance values from 350 to 900 nm (columns <code>nm_350</code> ... <code>nm_900</code>)
+and, if <code>include_radiometry = TRUE</code>, the irradiance and radiances (columns
+<code>ed_</code>, <code>lu_</code> and <code>ld_</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
@@ -189,6 +205,16 @@ all the reflectance values from 350 to 900 nm.</p>
 <span class="r-in"><span>  userid    <span class="op">=</span> <span class="va">userid</span>,</span></span>
 <span class="r-in"><span>  pwd       <span class="op">=</span> <span class="va">pwd</span>,</span></span>
 <span class="r-in"><span>  save_csv  <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># reflectance together with the irradiance and radiances of the WISPstation</span></span></span>
+<span class="r-in"><span><span class="va">reflect_data</span> <span class="op">&lt;-</span> <span class="fu">wisp_get_reflectance_data</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  time_from          <span class="op">=</span> <span class="st">"2018-07-11T09:00"</span>,</span></span>
+<span class="r-in"><span>  time_to            <span class="op">=</span> <span class="st">"2018-07-11T14:00"</span>,</span></span>
+<span class="r-in"><span>  station            <span class="op">=</span> <span class="st">"WISPstation001"</span>,</span></span>
+<span class="r-in"><span>  userid             <span class="op">=</span> <span class="va">userid</span>,</span></span>
+<span class="r-in"><span>  pwd                <span class="op">=</span> <span class="va">pwd</span>,</span></span>
+<span class="r-in"><span>  include_radiometry <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

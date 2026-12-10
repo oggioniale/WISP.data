@@ -19,7 +19,8 @@ wisp_get_reflectance_multi_data(
   userid,
   pwd,
   save_csv = FALSE,
-  out_dir = NULL
+  out_dir = NULL,
+  include_radiometry = FALSE
 )
 ```
 
@@ -69,13 +70,21 @@ wisp_get_reflectance_multi_data(
   ([`tempdir()`](https://rdrr.io/r/base/tempfile.html)) if
   `save_csv = TRUE`.
 
+- include_radiometry:
+
+  A `logical`. If `TRUE`, the irradiance and the radiances of the
+  WISPstation are downloaded too (columns `ed_`, `lu_` and `ld_`): see
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md).
+  Default is `FALSE`.
+
 ## Value
 
 A `tibble` with measurement id, measurement date, instrument name,
 level2_quality, set of sensor (irradiance and radiances), water quality
 values of TSM (Van Der Woerd & Pasterkamp, 2008), Chla (Gons et al.,
 2005), Kd (Gons et al., 1998), and cpc (Simis, 2006) as provided by
-instrument by default, all the reflectance values from 350 to 900 nm.
+instrument by default, all the reflectance values from 350 to 900 nm
+and, if `include_radiometry = TRUE`, the irradiance and radiances.
 
 ## Author
 
