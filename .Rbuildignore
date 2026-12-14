@@ -15,3 +15,4 @@
 ^\.positai$
 ^\.claude$
 ^data-raw$
+^vignettes/articles$

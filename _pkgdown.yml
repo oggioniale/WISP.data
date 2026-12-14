@@ -19,6 +19,7 @@ reference:
   - title: Data
     contents:
     - wisp_example_data
+    - wisp_example_multi_data
 navbar:
   structure:
     left: [reference,articles]

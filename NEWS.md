@@ -2,6 +2,10 @@
 
 ## New features
 
+* New article "From the WISPstation data to water quality products: a worked
+  example" on the package website: the whole workflow (data and radiometry,
+  QC with different parameters, SR, algorithms, temporal trend) run on the
+  example datasets (#6).
 * `wisp_get_reflectance_data()` and `wisp_get_reflectance_multi_data()` have
   a new argument `include_radiometry` (default `FALSE`). With `TRUE`, they
   also download the radiometric measurements of the WISPstation: the
@@ -11,9 +15,13 @@
   one computed by Water Insight and the other functions use only the
   reflectance (#6). In `wisp_runApp()` the same option is the check box
   "Also download irradiance and radiances" (off by default).
-* New example dataset `wisp_example_data`: the 23 spectral signatures of
-  WISPstation012 (Lake Trasimeno) of 14 September 2024, with the same
-  structure as the output of `wisp_get_reflectance_data()`. The examples of
+* New example datasets `wisp_example_data` (one day: the 21 measurements of
+  WISPstation012, Lake Trasimeno, of 14 September 2024) and
+  `wisp_example_multi_data` (three days: 11-13 September 2024), with the
+  same structure as the output of `wisp_get_reflectance_data()` and
+  `wisp_get_reflectance_multi_data()` with `include_radiometry = TRUE`
+  (reflectance, irradiance and radiances). The script and the CSV files used
+  to create them are in `data-raw/` (#6). The examples of
   `wisp_qc_reflectance_data()`, `wisp_sr_reflectance_data()`,
   `wisp_plot_reflectance_data()`, `wisp_plot_comparison()` and
   `wisp_trend_plot()` use it, so they run without credentials or an internet
@@ -40,6 +48,8 @@
 
 ## Bug fixes
 
+* The NTU unit is registered with the name `"Nephelometric_Turbidity_Unit"`
+  (UDUNITS unit names cannot contain spaces).
 * `wisp_qc_reflectance_data()`:
   * QA and QWIP are no longer added to the removal reasons of spectral
     signatures already removed by QC1-QC6: the messages (e.g. `QC1` instead of
