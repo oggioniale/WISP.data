@@ -4,6 +4,11 @@
 
 ### New features
 
+- New article “From the WISPstation data to water quality products: a
+  worked example” on the package website: the whole workflow (data and
+  radiometry, QC with different parameters, SR, algorithms, temporal
+  trend) run on the example datasets
+  ([\#6](https://github.com/oggioniale/WISP.data/issues/6)).
 - [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
   and
   [`wisp_get_reflectance_multi_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_multi_data.md)
@@ -18,10 +23,16 @@
   [`wisp_runApp()`](https://oggioniale.github.io/WISP.data/reference/wisp_runApp.md)
   the same option is the check box “Also download irradiance and
   radiances” (off by default).
-- New example dataset `wisp_example_data`: the 23 spectral signatures of
-  WISPstation012 (Lake Trasimeno) of 14 September 2024, with the same
-  structure as the output of
-  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md).
+- New example datasets `wisp_example_data` (one day: the 21 measurements
+  of WISPstation012, Lake Trasimeno, of 14 September 2024) and
+  `wisp_example_multi_data` (three days: 11-13 September 2024), with the
+  same structure as the output of
+  [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
+  and
+  [`wisp_get_reflectance_multi_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_multi_data.md)
+  with `include_radiometry = TRUE` (reflectance, irradiance and
+  radiances). The script and the CSV files used to create them are in
+  `data-raw/` ([\#6](https://github.com/oggioniale/WISP.data/issues/6)).
   The examples of
   [`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md),
   [`wisp_sr_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_sr_reflectance_data.md),
@@ -59,6 +70,12 @@
 
 ### Bug fixes
 
+- The NTU unit is registered with the name
+  `"Nephelometric_Turbidity_Unit"` (UDUNITS unit names cannot contain
+  spaces), as required by the next version of the units package.
+  Contributed by the units maintainers
+  ([\#1](https://github.com/oggioniale/WISP.data/issues/1),
+  [\#8](https://github.com/oggioniale/WISP.data/issues/8)).
 - [`wisp_qc_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_qc_reflectance_data.md):
   - QA and QWIP are no longer added to the removal reasons of spectral
     signatures already removed by QC1-QC6: the messages (e.g. `QC1`

@@ -43,10 +43,14 @@ Where $`\rho`$ is the Fresnel reflection coefficient, $`L_u`$ is the
 total upwelling radiance and $`L_{sky}`$ is the sky radiance
 contributing to surface reflections.
 
-The package handles the complex transition from total upwelling radiance
-($`L_u`$), which includes unwanted sky-glint and sun-glint, to the pure
-water-leaving signal ($`L_w`$) by integrating $`L_{sky}`$ and $`E_s`$
-measurements into standardized glint-correction algorithms.
+The conversion from the measured radiances and irradiance to R_(rs)
+(Level 2) is performed by Water Insight, and `WISP.data` starts from
+this R_(rs): it does not recompute it. The measured $`E_s`$, $`L_u`$ and
+$`L_{sky}`$ can also be downloaded (argument
+`include_radiometry = TRUE`), for information. On the R_(rs), the
+package applies a quality control and a removal of the residual
+sky-glint (Jiang et al., 2020), which can remain in the R_(rs) when the
+reflection of the sky on the water surface is not completely removed.
 
 `WISP.data` provides a modular set of R functions for:
 
@@ -144,6 +148,13 @@ documentation.
 To view a complete example of WISP.data a
 [vignette](https://oggioniale.github.io/WISP.data/articles/exampleOfFunctions.html)
 has created.
+
+A [worked
+example](https://oggioniale.github.io/WISP.data/articles/workflow.html)
+shows the whole workflow (data and radiometry, QC with different
+parameters, SR, algorithms and temporal trend) on the example datasets
+`wisp_example_data` and `wisp_example_multi_data`, which are included in
+the package: the code runs without a WISPcloud account.
 
 ## Shiny App
 

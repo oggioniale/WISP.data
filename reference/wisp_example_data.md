@@ -1,12 +1,13 @@
-# Example of WISPstation reflectance data
+# Example of WISPstation data for one day
 
-A small dataset with the 23 spectral signatures acquired by
-WISPstation012 (Lake Trasimeno, Italy) on 14 September 2024, between
-09:00 and 14:30 UTC (one every 15 minutes). It has the same structure as
-the output of
-[`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md),
-so it can be used to try the other functions of the package without
-credentials or an internet connection. Some spectral signatures are
+**\[stable\]** The 21 measurements of WISPstation012 (Lake Trasimeno,
+Italy) of 14 September 2024, between 09:00 and 14:00 UTC (one every 15
+minutes). It is the output of
+[`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
+with `include_radiometry = TRUE`: besides the reflectance computed by
+Water Insight it contains the irradiance and radiances measured by the
+WISPstation. It can be used to try the other functions of the package
+without credentials or an internet connection. Some measurements are
 empty or flagged by the instrument (as in the real data), so that the
 effect of the Quality Control can be seen.
 
@@ -18,7 +19,7 @@ wisp_example_data
 
 ## Format
 
-A `tibble` with 23 rows and 564 columns:
+A `tibble` with 21 rows and 2217 columns:
 
 - measurement.id:
 
@@ -52,20 +53,39 @@ A `tibble` with 23 rows and 564 columns:
 
 - nm_350, ..., nm_900:
 
-  Remote sensing reflectance (Rrs, 1/sr) from 350 to 900 nm, 1 nm step.
+  Remote sensing reflectance (Rrs, 1/sr) computed by Water Insight, from
+  350 to 900 nm, 1 nm step.
+
+- ed_350, ..., ed_900:
+
+  Downwelling irradiance \\E_s\\ (W/m2/nm).
+
+- lu_350, ..., lu_900:
+
+  Upwelling radiance \\L_u\\ (W/m2/nm/sr).
+
+- ld_350, ..., ld_900:
+
+  Sky radiance \\L\_{sky}\\ (W/m2/nm/sr).
 
 ## Source
 
 Downloaded with
 [`wisp_get_reflectance_data()`](https://oggioniale.github.io/WISP.data/reference/wisp_get_reflectance_data.md)
 from the WISPcloud API of Water Insight B.V. (the WISPstation data
-service).
+service). The script is `data-raw/wisp_example_data.R` of the package
+source, with the data as CSV.
+
+## See also
+
+[wisp_example_multi_data](https://oggioniale.github.io/WISP.data/reference/wisp_example_multi_data.md)
+for several days.
 
 ## Examples
 
 ``` r
 wisp_example_data
-#> # A tibble: 23 × 564
+#> # A tibble: 21 × 2,217
 #>    measurement.id measurement.date    instrument.name measurement.latitude
 #>    <chr>          <dttm>              <chr>                            [°]
 #>  1 579117         2024-09-14 09:00:05 WISPstation012                  43.1
@@ -78,8 +98,8 @@ wisp_example_data
 #>  8 579261         2024-09-14 10:45:05 WISPstation012                  43.1
 #>  9 579281         2024-09-14 11:00:05 WISPstation012                  43.1
 #> 10 579300         2024-09-14 11:15:05 WISPstation012                  43.1
-#> # ℹ 13 more rows
-#> # ℹ 560 more variables: measurement.longitude [°], level2.quality <chr>,
+#> # ℹ 11 more rows
+#> # ℹ 2,213 more variables: measurement.longitude [°], level2.quality <chr>,
 #> #   ed.selected <chr>, lu.selected <chr>, ld.selected <chr>,
 #> #   waterquality.tsm [g/m^3], waterquality.chla [mg/m^3],
 #> #   waterquality.kd [1/m], waterquality.cpc [mg/m^3], nm_350 [1/sr],
@@ -90,10 +110,10 @@ wisp_example_data
 qc <- wisp_qc_reflectance_data(wisp_example_data)
 #> 
 #> ----
-#> 19 spectral signatures were removed during QC:
-#> - 8 spectral signatures were removed thanks to QA
+#> 17 spectral signatures were removed during QC:
+#> - 7 spectral signatures were removed thanks to QA
 #> - 1 spectral signatures were removed thanks to QC4
-#> - 10 spectral signatures were removed thanks to QC6
+#> - 9 spectral signatures were removed thanks to QC6
 #> 
 #> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6
@@ -112,8 +132,6 @@ qc <- wisp_qc_reflectance_data(wisp_example_data)
 #> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6
-#> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA
-#> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6
 #> 
 #> QC4 remove spectral signatures with outliers in the Blue domain
 #> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality

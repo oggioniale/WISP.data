@@ -26,4 +26,6 @@
 ## Data
 
 - [`wisp_example_data`](https://oggioniale.github.io/WISP.data/reference/wisp_example_data.md)
-  : Example of WISPstation reflectance data
+  **\[stable\]** : Example of WISPstation data for one day
+- [`wisp_example_multi_data`](https://oggioniale.github.io/WISP.data/reference/wisp_example_multi_data.md)
+  **\[stable\]** : Example of WISPstation data for several days

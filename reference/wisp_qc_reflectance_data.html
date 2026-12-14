@@ -31,6 +31,7 @@ providing robust spectral validation through established optical criteria."></he
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/exampleOfFunctions.html">Example of WISP.data functions</a></li>
+    <li><a class="dropdown-item" href="../articles/workflow.html">From the WISPstation data to water quality products: a worked example</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><a class="external-link nav-link" href="https://github.com/oggioniale/WISP.data/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
@@ -226,10 +227,10 @@ in a CSV file.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 19 spectral signatures were removed during QC:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> - 8 spectral signatures were removed thanks to QA</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 17 spectral signatures were removed during QC:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 7 spectral signatures were removed thanks to QA</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> - 1 spectral signatures were removed thanks to QC4</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> - 10 spectral signatures were removed thanks to QC6</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> - 9 spectral signatures were removed thanks to QC6</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6</span>
@@ -248,22 +249,20 @@ in a CSV file.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> QC4 remove spectral signatures with outliers in the Blue domain</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> QA remove spectral signatures with low quality based on Wei et al. (2016)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ----</span>
 <span class="r-in"><span><span class="va">reflect_data_qc</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 587</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 2,240</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   measurement.id measurement.date    instrument.name measurement.latitude</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dttm&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                            <span style="color: #949494;">[°]</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 579354         2024-09-14 <span style="color: #949494;">12:00:05</span> WISPstation012                  43.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 579373         2024-09-14 <span style="color: #949494;">12:15:05</span> WISPstation012                  43.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> 579391         2024-09-14 <span style="color: #949494;">12:30:05</span> WISPstation012                  43.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> 579449         2024-09-14 <span style="color: #949494;">13:15:05</span> WISPstation012                  43.1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 583 more variables: measurement.longitude [°], level2.quality &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 2,236 more variables: measurement.longitude [°], level2.quality &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   ed.selected &lt;chr&gt;, lu.selected &lt;chr&gt;, ld.selected &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   waterquality.tsm [g/m^3], Novoa.SPM [g/m^3], Blended.SPM &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   Novoa.TUR [NTU], Blended.TUR &lt;chr&gt;, Jiang.TSS [g/m^3], ref_band &lt;chr&gt;,</span></span>

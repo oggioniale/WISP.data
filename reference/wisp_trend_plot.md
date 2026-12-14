@@ -109,10 +109,10 @@ reflect_data_sr <- wisp_sr_reflectance_data(
 )
 #> 
 #> ----
-#> 19 spectral signatures were removed during QC:
-#> - 8 spectral signatures were removed thanks to QA
+#> 17 spectral signatures were removed during QC:
+#> - 7 spectral signatures were removed thanks to QA
 #> - 1 spectral signatures were removed thanks to QC4
-#> - 10 spectral signatures were removed thanks to QC6
+#> - 9 spectral signatures were removed thanks to QC6
 #> 
 #> The spectral signature of 2024-09-14 09:00:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 09:15:05 has been removed thanks to: QC6
@@ -131,8 +131,6 @@ reflect_data_sr <- wisp_sr_reflectance_data(
 #> The spectral signature of 2024-09-14 13:30:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 13:45:05 has been removed thanks to: QC6
 #> The spectral signature of 2024-09-14 14:00:05 has been removed thanks to: QC6
-#> The spectral signature of 2024-09-14 14:30:05 has been removed thanks to: QA
-#> The spectral signature of 2024-09-14 14:45:05 has been removed thanks to: QC6
 #> 
 #> QC4 remove spectral signatures with outliers in the Blue domain
 #> QC6 remove 'invalid' and 'None' spectral signatures according to level2.quality
