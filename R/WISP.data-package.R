@@ -8,7 +8,7 @@ NULL
 
 #' Package startup
 #'
-#' Registers the custom "NTU" (Nephelometric Turbidity Unit) with the
+#' Registers the custom "NTU" (Nephelometric_Turbidity_Unit) with the
 #' 'units' package once, when WISP.data is loaded, instead of doing so
 #' inside `wisp_calc_Novoa_TUR()` at every call. NTU is not part of the
 #' standard UDUNITS database, so it must be declared before it can be used
