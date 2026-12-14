@@ -277,14 +277,28 @@ test_that("time_from, time_to, station, userid and pwd are required (no default)
   expect_error(wisp_get_reflectance_data(time_to = "2024-08-01T14:00"), "time_from")
 })
 
-test_that("wisp_example_data has the structure of wisp_get_reflectance_data()", {
-  expect_s3_class(wisp_example_data, "tbl_df")
-  expect_equal(nrow(wisp_example_data), 23)
-  expect_s3_class(wisp_example_data$measurement.date, "POSIXct")
-  expect_s3_class(wisp_example_data$nm_550, "units")
-  expect_equal(grep("^nm_", names(wisp_example_data), value = TRUE), paste0("nm_", 350:900))
+test_that("the example datasets have the structure of the download output", {
+  for (d in list(wisp_example_data, wisp_example_multi_data)) {
+    expect_s3_class(d, "tbl_df")
+    expect_s3_class(d$measurement.date, "POSIXct")
+    for (prefix in c("nm_", "ed_", "lu_", "ld_")) {
+      expect_equal(grep(paste0("^", prefix), names(d), value = TRUE), paste0(prefix, 350:900))
+    }
+    expect_match(format(d$nm_550[1]), "1/sr", fixed = TRUE)
+    expect_match(format(d$ed_550[1]), "W/(m^2*nm)", fixed = TRUE)
+    expect_match(format(d$lu_550[1]), "W/(m^2*nm*sr)", fixed = TRUE)
+    expect_match(format(d$ld_550[1]), "W/(m^2*nm*sr)", fixed = TRUE)
+  }
+  expect_equal(nrow(wisp_example_data), 21)
+  expect_equal(nrow(wisp_example_multi_data), 60)
+  expect_equal(
+    sort(unique(as.Date(wisp_example_multi_data$measurement.date))),
+    as.Date(c("2024-09-11", "2024-09-12", "2024-09-13"))
+  )
   qc <- suppressMessages(wisp_qc_reflectance_data(wisp_example_data))
-  expect_gt(nrow(qc), 0)
+  expect_equal(nrow(qc), 4)
+  qc_multi <- suppressMessages(wisp_qc_reflectance_data(wisp_example_multi_data))
+  expect_equal(nrow(qc_multi), 14)
 })
 
 

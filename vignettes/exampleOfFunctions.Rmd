@@ -33,9 +33,11 @@ demo_data <- WISP.data::wisp_get_reflectance_data(
 )
 ```
 
-* the example dataset `wisp_example_data` included in the package (the 23
-  spectral signatures of `"WISPstation012"` of 14 September 2024), which
-  needs no internet connection:
+* the example datasets included in the package, which need no internet
+  connection: `wisp_example_data` (one day, `"WISPstation012"`,
+  14 September 2024) and `wisp_example_multi_data` (three days,
+  11-13 September 2024). Both contain the reflectance and the irradiance and
+  radiances of the WISPstation:
 
 ```{r echo = TRUE, results = 'hide', warning=FALSE, message=FALSE, eval=FALSE}
 reflect_data_qc <- WISP.data::wisp_qc_reflectance_data(WISP.data::wisp_example_data)

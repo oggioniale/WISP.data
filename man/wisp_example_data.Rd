@@ -3,9 +3,9 @@
 \docType{data}
 \name{wisp_example_data}
 \alias{wisp_example_data}
-\title{Example of WISPstation reflectance data}
+\title{Example of WISPstation data for one day}
 \format{
-A \code{tibble} with 23 rows and 564 columns:
+A \code{tibble} with 21 rows and 2217 columns:
 \describe{
 \item{measurement.id}{Identifier of the measurement (\code{character}).}
 \item{measurement.date}{Date and time of the measurement (UTC, \code{POSIXct}).}
@@ -19,25 +19,32 @@ irradiance and the radiances.}
 \item{waterquality.tsm, waterquality.chla, waterquality.kd, waterquality.cpc}{Water
 quality parameters computed by the WISPstation: TSM (g/m3), Chla
 (mg/m3), Kd (1/m) and cpc (mg/m3).}
-\item{nm_350, ..., nm_900}{Remote sensing reflectance (Rrs, 1/sr) from 350
-to 900 nm, 1 nm step.}
+\item{nm_350, ..., nm_900}{Remote sensing reflectance (Rrs, 1/sr)
+computed by Water Insight, from 350 to 900 nm, 1 nm step.}
+\item{ed_350, ..., ed_900}{Downwelling irradiance \eqn{E_s} (W/m2/nm).}
+\item{lu_350, ..., lu_900}{Upwelling radiance \eqn{L_u} (W/m2/nm/sr).}
+\item{ld_350, ..., ld_900}{Sky radiance \eqn{L_{sky}} (W/m2/nm/sr).}
 }
 }
 \source{
 Downloaded with \code{\link[=wisp_get_reflectance_data]{wisp_get_reflectance_data()}} from the WISPcloud
-API of Water Insight B.V. (the WISPstation data service).
+API of Water Insight B.V. (the WISPstation data service). The script is
+\code{data-raw/wisp_example_data.R} of the package source, with the data as CSV.
 }
 \usage{
 wisp_example_data
 }
 \description{
-A small dataset with the 23 spectral signatures acquired by WISPstation012
-(Lake Trasimeno, Italy) on 14 September 2024, between 09:00 and 14:30 UTC
-(one every 15 minutes). It has the same structure as the output of
-\code{\link[=wisp_get_reflectance_data]{wisp_get_reflectance_data()}}, so it can be used to try the other functions
-of the package without credentials or an internet connection. Some
-spectral signatures are empty or flagged by the instrument (as in the real
-data), so that the effect of the Quality Control can be seen.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
+The 21 measurements of WISPstation012 (Lake Trasimeno, Italy) of
+14 September 2024, between 09:00 and 14:00 UTC (one every 15 minutes). It
+is the output of \code{\link[=wisp_get_reflectance_data]{wisp_get_reflectance_data()}} with
+\code{include_radiometry = TRUE}: besides the reflectance computed by Water
+Insight it contains the irradiance and radiances measured by the
+WISPstation. It can be used to try the other functions of the package
+without credentials or an internet connection. Some measurements are empty
+or flagged by the instrument (as in the real data), so that the effect of
+the Quality Control can be seen.
 }
 \examples{
 wisp_example_data
@@ -45,5 +52,8 @@ wisp_example_data
 # Quality Control and Sky-glint Removal of the example data
 qc <- wisp_qc_reflectance_data(wisp_example_data)
 sr <- wisp_sr_reflectance_data(qc)
+}
+\seealso{
+\link{wisp_example_multi_data} for several days.
 }
 \keyword{datasets}
