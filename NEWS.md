@@ -49,7 +49,8 @@
 ## Bug fixes
 
 * The NTU unit is registered with the name `"Nephelometric_Turbidity_Unit"`
-  (UDUNITS unit names cannot contain spaces).
+  (UDUNITS unit names cannot contain spaces), as required by the next
+  version of the units package. Contributed by the units maintainers (#1, #8).
 * `wisp_qc_reflectance_data()`:
   * QA and QWIP are no longer added to the removal reasons of spectral
     signatures already removed by QC1-QC6: the messages (e.g. `QC1` instead of
