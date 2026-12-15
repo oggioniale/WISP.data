@@ -1,53 +1,26 @@
-## Resubmission
+## Submission
 
-This is a resubmission. In response to the editor's comments, I have:
+This is a new release (1.1.0). It fixes the current installation ERROR on
+the r-devel-linux-x86_64-debian-gcc, r-devel-linux-x86_64-fedora-clang and
+r-devel-linux-x86_64-fedora-gcc flavors: units 1.1-0 no longer accepts unit
+names containing spaces in `install_unit()`, so the "NTU" unit registered
+in `.onLoad()` is now named `Nephelometric_Turbidity_Unit`
+(see https://github.com/r-quantities/units/issues/456).
 
-* Removed the redundant "Tools for" from the beginning of the `Title` field.
-
-* Added `\value` to all `.Rd` files for exported functions, describing the
-  structure/class of the returned object and what it means (including
-  `wisp_runApp()`, which now documents
-  `\value{No return value, called for side effects to launch the
-  interactive Shiny application.}`).
-
-* Reviewed every use of `\dontrun{}`:
-  - The two remaining `\dontrun{}` examples (`wisp_get_reflectance_data()`
-    and `wisp_get_reflectance_multi_data()`) require a real, private
-    WISPstation account (`userid`/`pwd`) and genuinely cannot be executed
-    by CRAN or by users without personal credentials; `\dontrun{}` is kept
-    for these, per the CRAN policy exception for examples that cannot be
-    run at all.
-  - The example for `wisp_runApp()`, which launches a blocking interactive
-    Shiny application, is now wrapped in `if (interactive()) {}` instead of
-    `\dontrun{}`.
-  - No other function used `\dontrun{}`; all other executable examples
-    that take longer than a few seconds are wrapped in `\donttest{}`.
-
-* Added `testthat` unit tests for the internal (non-exported) helper
-  functions used by the Shiny app (`wisp_runApp()`): date-range
-  validation, time-range string building, download filename building, and
-  dataset selection for the comparison plot. The Shiny UI/server logic
-  itself cannot be checked automatically by `R CMD check`, so this covers
-  the testable logic extracted from it.
-
-* Removed the default output path from `wisp_qc_reflectance_data()` and
-  `wisp_sr_reflectance_data()`. When `out_dir` is not supplied and
-  `save_csv = TRUE`, files are now written to `tempdir()`; nothing is
-  written to the user's home filespace or working directory by default.
-  Examples, tests, and vignettes only ever write to `tempdir()`.
-
-* Removed the `units::install_unit()` call from inside
-  `wisp_calc_Novoa_TUR()` (an internal, non-exported function). The custom
-  "NTU" unit is now registered once in `.onLoad()` instead of on every
-  function call, and no software/package is installed anywhere in the
-  package's functions, examples, or vignettes.
+The release also includes new features and bug fixes, listed in NEWS.md.
 
 ## Test environments
-* local Windows 11 x64, R 4.6.0
+
+* local macOS (aarch64-apple-darwin23), R 4.6.0
+* GitHub Actions: macOS (release), Windows (release),
+  Ubuntu (devel, release, oldrel-1), Ubuntu (devel) with the development
+  version of units
 * win-builder (devel)
 
 ## R CMD check results
-There were 0 ERRORS, 0 WARNINGS, 0 NOTE.
+
+0 errors | 0 warnings | 0 notes
 
 ## Downstream dependencies
+
 There are no downstream dependencies.

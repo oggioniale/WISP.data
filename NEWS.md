@@ -2,6 +2,8 @@
 
 ## New features
 
+* The "NTU" unit is now registered as `Nephelometric_Turbidity_Unit`, fixing
+  the installation error with units >= 1.1-0 (#8, @edzer).
 * New article "From the WISPstation data to water quality products: a worked
   example" on the package website: the whole workflow (data and radiometry,
   QC with different parameters, SR, algorithms, temporal trend) run on the
