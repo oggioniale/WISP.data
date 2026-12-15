@@ -13,13 +13,13 @@ Source:
 [`inst/CITATION`](https://github.com/oggioniale/WISP.data/blob/main/inst/CITATION)
 
 Alessandro Oggioni & Nicola Ghirardi (2026). WISP.data: Managing
-WISPstation Hyperspectral Data. R package version 1.0.0. DOI:
+WISPstation Hyperspectral Data. R package version 1.1.0. DOI:
 10.5281/zenodo.16893167
 
     @Misc{,
       title = {WISP.data - Managing WISPstation Hyperspectral Data},
       author = {Alessandro Oggioni and Nicola Ghirardi},
       year = {2026},
-      note = {R package version 1.0.0},
+      note = {R package version 1.1.0},
       doi = {10.5281/zenodo.16893167},
     }
