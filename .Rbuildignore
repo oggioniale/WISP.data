@@ -16,3 +16,6 @@
 ^\.claude$
 ^data-raw$
 ^vignettes/articles$
+^doc$
+^Meta$
+^outputs$
