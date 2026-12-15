@@ -1,9 +1,13 @@
 # Changelog
 
-## WISP.data (development version)
+## WISP.data 1.1.0
 
 ### New features
 
+- The “NTU” unit is now registered as `Nephelometric_Turbidity_Unit`,
+  fixing the installation error with units \>= 1.1-0
+  ([\#8](https://github.com/oggioniale/WISP.data/issues/8),
+  [@edzer](https://github.com/edzer)).
 - New article “From the WISPstation data to water quality products: a
   worked example” on the package website: the whole workflow (data and
   radiometry, QC with different parameters, SR, algorithms, temporal
