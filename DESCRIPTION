@@ -1,6 +1,6 @@
 Package: WISP.data
 Title: Management and Analysis of WISPstation Hyperspectral Data
-Version: 1.0.0.9000
+Version: 1.1.0
 Authors@R: c(
     person(
       given = "Alessandro",
