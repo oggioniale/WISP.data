@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/oggioniale/WISP.data/blob/v1.1.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/oggioniale/WISP.data/blob/main/inst/CITATION)
 
 Alessandro Oggioni & Nicola Ghirardi (2026). WISP.data: Managing
 WISPstation Hyperspectral Data. R package version 1.0.0. DOI:

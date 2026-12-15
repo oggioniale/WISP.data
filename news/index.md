@@ -1,5 +1,7 @@
 # Changelog
 
+## WISP.data (development version)
+
 ## WISP.data 1.1.0
 
 ### New features
